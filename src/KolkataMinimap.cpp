@@ -9,46 +9,49 @@ KolkataMinimap::KolkataMinimap(QQuickItem *parent)
     setAcceptedMouseButtons(Qt::LeftButton | Qt::RightButton);
     setAntialiasing(true);
     setSmooth(true);
+    setOpaquePainting(false);
+    setFlag(ItemHasContents, true);
+    setRenderTarget(QQuickPaintedItem::FramebufferObject);
     initWaypoints();
 }
 
 void KolkataMinimap::initWaypoints() {
     m_waypoints.clear();
-    // Real-world South Kolkata Evacuation Route (JU Gate 3 -> Northward to Gariahat)
+    // Real-world South Kolkata Evacuation Route (Northward along Raja S.C. Mullick Road to Gariahat)
     // In world coords: worldX = osmX, worldZ = -osmY
     m_waypoints.push_back({
-        "wp_gate3",
-        "JU Gate 3 Exit",
-        "Pass through JU Gate 3 boom barrier onto Raja S.C. Mullick Road",
-        QPointF(-130.0f, -174.0f),
-        35.0f
+        "wp_mullick_north",
+        "Raja S.C. Mullick Rd (North)",
+        "Drive NORTH straight ahead along Raja S.C. Mullick Road",
+        QPointF(-135.0f, -420.0f),
+        40.0f
     });
     m_waypoints.push_back({
-        "wp_gate2",
-        "Jadavpur University Gate 2",
-        "Head North along Raja S.C. Mullick Road past Central Library",
-        QPointF(-75.0f, -400.0f),
-        50.0f
+        "wp_jadavpur_thana",
+        "Jadavpur Police Station Junction",
+        "Maintain northward heading past Jadavpur crossing",
+        QPointF(-170.0f, -780.0f),
+        55.0f
     });
     m_waypoints.push_back({
         "wp_anwar_shah",
         "Prince Anwar Shah Connector",
         "Navigate North past Jodhpur Park arterial junction",
-        QPointF(-240.0f, -980.0f),
+        QPointF(-240.0f, -1180.0f),
         70.0f
     });
     m_waypoints.push_back({
         "wp_dhakuria",
         "Dhakuria Lake Bridge (Rabindra Sarobar)",
         "Cross railway flyover above Dhakuria Lake",
-        QPointF(-694.5f, -1548.0f),
+        QPointF(-480.0f, -1650.0f),
         85.0f
     });
     m_waypoints.push_back({
         "wp_southern_ave",
-        "Southern Avenue Junction",
+        "Golpark / Southern Avenue",
         "Maintain northward vector toward Ballygunge corridor",
-        QPointF(-620.0f, -2250.0f),
+        QPointF(-580.0f, -2350.0f),
         95.0f
     });
     m_waypoints.push_back({
@@ -178,6 +181,18 @@ void KolkataMinimap::pan(float dx, float dz) {
     setTacticalPanZ(m_tacticalPanZ + dz);
 }
 
+void KolkataMinimap::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) {
+    QQuickPaintedItem::geometryChange(newGeometry, oldGeometry);
+    update();
+}
+
+void KolkataMinimap::itemChange(ItemChange change, const ItemChangeData &value) {
+    QQuickPaintedItem::itemChange(change, value);
+    if (change == ItemVisibleHasChanged) {
+        update();
+    }
+}
+
 void KolkataMinimap::mousePressEvent(QMouseEvent *event) {
     if (m_fullscreen && event->button() == Qt::LeftButton) {
         m_isMousePanning = true;
@@ -243,15 +258,20 @@ void KolkataMinimap::updateNavigationMetrics() {
         dist = std::hypot(dx, dz);
     }
 
-    m_distToNext = dist;
-
     // Angle to target in world coordinates:
     // Forward in world is -Z (North = 0 deg), +X is East (90 deg), -X is West (-90 deg), +Z is South (180 deg)
     float worldAngleDeg = std::atan2(dx, -dz) * 180.0f / 3.14159265f;
     float relBearing = worldAngleDeg - carYaw;
     while (relBearing > 180.0f) relBearing -= 360.0f;
     while (relBearing < -180.0f) relBearing += 360.0f;
+
+    bool changed = (std::abs(m_distToNext - dist) > 0.5f || std::abs(m_bearingToNext - relBearing) > 0.5f);
+    m_distToNext = dist;
     m_bearingToNext = relBearing;
+
+    if (changed) {
+        emit waypointChanged();
+    }
 }
 
 void KolkataMinimap::paint(QPainter *painter) {

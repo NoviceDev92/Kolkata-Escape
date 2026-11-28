@@ -54,6 +54,7 @@ int main(int argc, char *argv[]) {
     qmlRegisterAnonymousType<PropInstancing>("KolkataEscape", 1);
     qmlRegisterAnonymousType<CarPartGeometry>("KolkataEscape", 1);
     qmlRegisterType<CollisionDebugGeometry>("KolkataEscape", 1, 0, "CollisionDebugGeometry");
+    qmlRegisterUncreatableType<VehicleController>("KolkataEscape", 1, 0, "VehicleController", "VehicleController is provided via context property");
     qmlRegisterType<KolkataMinimap>("KolkataEscape", 1, 0, "KolkataMinimap");
 
     TileManager tileManager(&loader);
@@ -98,17 +99,17 @@ int main(int argc, char *argv[]) {
 
     engine.loadFromModule("KolkataEscape", "Scene");
 
-    if (app.arguments().contains("--test-cockpit-screenshot")) {
+    if (app.arguments().contains("--test-gameplay-screenshot") || app.arguments().contains("--test-cockpit-screenshot")) {
         QTimer::singleShot(2500, [&]() {
             QList<QObject*> roots = engine.rootObjects();
             if (!roots.isEmpty()) {
                 QQuickWindow *win = qobject_cast<QQuickWindow*>(roots.first());
                 if (win) {
-                    vehicleCtrl.setCameraMode(1); // Cockpit
+                    QMetaObject::invokeMethod(roots.first(), "startGameplay");
                     QTimer::singleShot(1500, [win]() {
                         QImage img = win->grabWindow();
-                        img.save("cockpit_view_capture.png");
-                        qInfo() << "[TEST SCREENSHOT] Saved cockpit view to cockpit_view_capture.png size:" << img.size();
+                        img.save("gameplay_view_capture.png");
+                        qInfo() << "[TEST SCREENSHOT] Saved gameplay view to gameplay_view_capture.png size:" << img.size();
                         QCoreApplication::exit(0);
                     });
                     return;

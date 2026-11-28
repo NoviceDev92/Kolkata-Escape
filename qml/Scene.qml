@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick3D
 import QtQuick3D.Helpers
+import KolkataEscape
 
 Window {
     id: root
@@ -9,6 +10,9 @@ Window {
     height: 800
     visible: true
     title: "Last Road Out (Kolkata Escape) - Stage 4A: Drivable Car"
+
+    // Root context reference to prevent QML property scope self-shadowing
+    readonly property var activeVehicleCtrl: vehicleCtrl
 
     // Calcutta Noir App State Machine:
     // "MAIN_MENU", "STORY_PROLOGUE", "GAMEPLAY", "FREE_ROAM", "PAUSED"
@@ -2087,7 +2091,7 @@ Window {
                     // Act 3: Evacuation Directive
                     if (root.prologueAct !== 3) {
                         root.prologueAct = 3
-                        root.prologueFullText = "SECTOR EVACUATION DIRECTIVE ACTIVE\nAll civilian units scramble toward Northern Relay / Second Hooghly Bridge. Avoid damaged flyovers. Navigate through JU Gate 3."
+                        root.prologueFullText = "SECTOR EVACUATION DIRECTIVE ACTIVE\nScramble NORTH along Raja S.C. Mullick Road toward Dhakuria & Gariahat Flyover. Stay on the main artery."
                         root.prologueTextIndex = 0
                         root.prologueTeletypeText = ""
                     }
@@ -2510,8 +2514,8 @@ Window {
             id: ctrlText
             anchors.centerIn: parent
             text: root.drivingMode
-                  ? "C: Camera (Chase/Cockpit/Hood) | WASD / Arrows: Drive | Space: Drift | V: Mode | T: Auto/Man | Shift/Ctrl: Shift | B: Rear | H: Horn | R: Reset | F2: Fly | F6: Crash | F7: Input | F8: Col | F9: Gate 3 | F10: Heading | F11: Cockpit Diag | F12: Car Viewer"
-                  : "WASD: Move | Drag: Look | Q/E: Alt | Shift: Fast | F2: Drive Car | 1..8: Jump | F8: Col | F9: Gate 3 | F10: Heading | F11: Cockpit Diag | F12: Car Viewer"
+                  ? "WASD: Drive | C: Camera | M: Tactical Map | N: Radar Zoom | Space: Drift | V: Mode | T: Auto/Man | Shift/Ctrl: Shift | B: Rear | H: Horn | R: Reset | F2: Fly | F12: Rig Studio"
+                  : "WASD: Move | Drag: Look | Q/E: Alt | Shift: Fast | F2: Drive Car | M: Map | 1..8: Jump | F12: Rig Studio"
             color: "#D8E2EC"
             font.pixelSize: 11
         }
@@ -2872,16 +2876,26 @@ Window {
         height: 290
         visible: !root.carViewerMode && (root.appState === "GAMEPLAY" || root.appState === "FREE_ROAM") && !root.showTacticalMap
 
-        KolkataMinimap {
-            id: minimap
+        Rectangle {
+            id: radarBezel
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             width: 230
             height: 230
-            vehicleCtrl: vehicleCtrl
-            fullscreen: false
-            rangeMeters: 380.0
-            rotateWithPlayer: true
+            radius: 115
+            color: "#EA0B1220"
+            border.color: "#FFAA00"
+            border.width: 2
+            clip: true
+
+            KolkataMinimap {
+                id: minimap
+                anchors.fill: parent
+                vehicleCtrl: root.activeVehicleCtrl
+                fullscreen: false
+                rangeMeters: 380.0
+                rotateWithPlayer: true
+            }
         }
 
         // Navigation Readout Badge below radar
@@ -2938,7 +2952,7 @@ Window {
         KolkataMinimap {
             id: tacticalMap
             anchors.fill: parent
-            vehicleCtrl: vehicleCtrl
+            vehicleCtrl: root.activeVehicleCtrl
             fullscreen: true
         }
 
