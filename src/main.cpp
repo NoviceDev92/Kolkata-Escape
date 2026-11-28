@@ -55,7 +55,6 @@ int main(int argc, char *argv[]) {
     qmlRegisterAnonymousType<CarPartGeometry>("KolkataEscape", 1);
     qmlRegisterType<CollisionDebugGeometry>("KolkataEscape", 1, 0, "CollisionDebugGeometry");
     qmlRegisterType<KolkataMinimap>("KolkataEscape", 1, 0, "KolkataMinimap");
-    qmlRegisterType<KolkataMinimap>("KolkataEscape", 1, 0, "KolkataMinimap");
 
     TileManager tileManager(&loader);
 
