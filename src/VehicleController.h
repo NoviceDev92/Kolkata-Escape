@@ -158,6 +158,8 @@ public:
     Q_INVOKABLE void shake(float intensity);
     Q_INVOKABLE void jitter(float intensity);
     Q_INVOKABLE void setCrackLevel(float level);
+
+    const MapLoader* mapLoader() const { return m_loader; }
     Q_INVOKABLE QString cockpitDiagnosisReport() const;
 
     GateController *gateController() { return &m_gateCtrl; }

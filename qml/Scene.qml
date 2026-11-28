@@ -31,9 +31,10 @@ Window {
     property real prologueTextTimer: 0.0
     property int prologueAct: 0
 
-    // Evacuation Telemetry
+    // Evacuation Telemetry & Maps
     property real sectorTimeRemaining: 225.0 // 3:45 countdown
     property real hullIntegrity: 100.0
+    property bool showTacticalMap: false
 
     function startStoryPrologue() {
         root.appState = "STORY_PROLOGUE"
@@ -250,6 +251,31 @@ Window {
                     event.accepted = true
                     return
                 }
+            }
+
+            // Tactical Fullscreen Map toggle (M key)
+            if (event.key === Qt.Key_M && (root.appState === "GAMEPLAY" || root.appState === "FREE_ROAM") && !root.carViewerMode) {
+                root.showTacticalMap = !root.showTacticalMap
+                event.accepted = true
+                return
+            }
+
+            // Minimap range zoom (N key)
+            if (event.key === Qt.Key_N && (root.appState === "GAMEPLAY" || root.appState === "FREE_ROAM") && !root.carViewerMode) {
+                if (root.showTacticalMap) {
+                    tacticalMap.zoomIn()
+                } else {
+                    minimap.setRangeMeters(minimap.rangeMeters > 500 ? 250 : (minimap.rangeMeters > 300 ? 650 : 380))
+                }
+                event.accepted = true
+                return
+            }
+
+            // If tactical map is open, Escape closes it
+            if (root.showTacticalMap && event.key === Qt.Key_Escape) {
+                root.showTacticalMap = false
+                event.accepted = true
+                return
             }
 
             // In Gameplay state: Escape pauses
@@ -1323,6 +1349,57 @@ Window {
                     materials: [groundMaterial]
                     castsShadows: false
                     receivesShadows: true
+                }
+
+                // 3D Objective Evacuation Beacon Beam (Projecting into night sky)
+                Node {
+                    id: objectiveBeaconNode
+                    position: Qt.vector3d(minimap.activeWaypointWorldX, 0, minimap.activeWaypointWorldZ)
+                    visible: (root.appState === "GAMEPLAY" || root.appState === "FREE_ROAM") && !root.carViewerMode
+
+                    // Vertical Light Beam Column (120m tall)
+                    Model {
+                        position: Qt.vector3d(0, 60, 0)
+                        scale: Qt.vector3d(0.018, 1.20, 0.018)
+                        source: "#Cylinder"
+                        materials: [
+                            PrincipledMaterial {
+                                baseColor: "#00F0FF"
+                                emissiveFactor: Qt.vector3d(2.5, 3.5, 4.0)
+                                lighting: PrincipledMaterial.NoLighting
+                                opacity: 0.55
+                                alphaMode: PrincipledMaterial.Blend
+                                cullMode: Material.NoCulling
+                            }
+                        ]
+                    }
+
+                    // Beacon Ground Flare / Warning Ring
+                    Model {
+                        position: Qt.vector3d(0, 0.3, 0)
+                        scale: Qt.vector3d(0.14, 0.002, 0.14)
+                        source: "#Cylinder"
+                        materials: [
+                            PrincipledMaterial {
+                                baseColor: "#FFAA00"
+                                emissiveFactor: Qt.vector3d(3.0, 2.0, 0.5)
+                                lighting: PrincipledMaterial.NoLighting
+                                opacity: 0.70
+                                alphaMode: PrincipledMaterial.Blend
+                            }
+                        ]
+                    }
+
+                    // Beacon Point Light illuminating ground
+                    PointLight {
+                        position: Qt.vector3d(0, 5, 0)
+                        color: "#00F0FF"
+                        brightness: 4.5
+                        constantFade: 1.0
+                        linearFade: 0.1
+                        quadraticFade: 0.01
+                        castsShadow: false
+                    }
                 }
 
             // 500 m x 500 m streamed tiles
@@ -2711,6 +2788,187 @@ Window {
             }
         }
     }
+
+    // =========================================================================
+    // Digital Heading Compass Ribbon (Top Center)
+    // =========================================================================
+    Rectangle {
+        id: compassRibbon
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.topMargin: 12
+        width: 380
+        height: 36
+        radius: 6
+        color: "#E50A0E18"
+        border.color: "#334155"
+        border.width: 1
+        visible: !root.carViewerMode && (root.appState === "GAMEPLAY" || root.appState === "FREE_ROAM") && !root.showTacticalMap
+
+        Row {
+            anchors.centerIn: parent
+            spacing: 14
+
+            Text {
+                text: {
+                    var yaw = vehicleCtrl ? vehicleCtrl.yawDeg : 0.0
+                    var deg = Math.round((yaw % 360 + 360) % 360)
+                    var card = "N"
+                    if (deg >= 337 || deg < 23) card = "N"
+                    else if (deg < 68) card = "NE"
+                    else if (deg < 113) card = "E"
+                    else if (deg < 158) card = "SE"
+                    else if (deg < 203) card = "S"
+                    else if (deg < 248) card = "SW"
+                    else if (deg < 293) card = "W"
+                    else card = "NW"
+                    return deg + "° " + card
+                }
+                color: "#F8FAFC"
+                font.pixelSize: 13
+                font.bold: true
+                font.family: "Consolas"
+            }
+
+            Rectangle { width: 1; height: 18; color: "#334155"; anchors.verticalCenter: parent.verticalCenter }
+
+            Row {
+                spacing: 6
+                anchors.verticalCenter: parent.verticalCenter
+                Text {
+                    text: "ESCAPE BEARING:"
+                    color: "#94A3B8"
+                    font.pixelSize: 10
+                    font.bold: true
+                    font.family: "Consolas"
+                }
+                Text {
+                    text: (minimap.bearingToNextWaypoint >= 0 ? "+" : "") + Math.round(minimap.bearingToNextWaypoint) + "°"
+                    color: Math.abs(minimap.bearingToNextWaypoint) < 25 ? "#10B981" : "#FFAA00"
+                    font.pixelSize: 12
+                    font.bold: true
+                    font.family: "Consolas"
+                }
+                Text {
+                    text: Math.abs(minimap.bearingToNextWaypoint) < 15 ? "[STRAIGHT]" : (minimap.bearingToNextWaypoint > 0 ? "[TURN RIGHT]" : "[TURN LEFT]")
+                    color: Math.abs(minimap.bearingToNextWaypoint) < 15 ? "#10B981" : "#FFAA00"
+                    font.pixelSize: 10
+                    font.bold: true
+                    font.family: "Consolas"
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // Real-Topology Radar Minimap (HUD - Bottom Right)
+    // =========================================================================
+    Item {
+        id: minimapContainer
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 18
+        width: 240
+        height: 290
+        visible: !root.carViewerMode && (root.appState === "GAMEPLAY" || root.appState === "FREE_ROAM") && !root.showTacticalMap
+
+        KolkataMinimap {
+            id: minimap
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 230
+            height: 230
+            vehicleCtrl: vehicleCtrl
+            fullscreen: false
+            rangeMeters: 380.0
+            rotateWithPlayer: true
+        }
+
+        // Navigation Readout Badge below radar
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width
+            height: 52
+            radius: 6
+            color: "#E50A0E18"
+            border.color: "#55FFAA00"
+            border.width: 1
+
+            Column {
+                anchors.centerIn: parent
+                spacing: 2
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 6
+                    Text {
+                        text: "TARGET: " + minimap.nextWaypointName
+                        color: "#FFAA00"
+                        font.pixelSize: 10
+                        font.bold: true
+                        font.family: "Consolas"
+                    }
+                    Text {
+                        text: "[" + Math.round(minimap.distanceToNextWaypoint) + "m]"
+                        color: "#00F0FF"
+                        font.pixelSize: 10
+                        font.bold: true
+                        font.family: "Consolas"
+                    }
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "[ M ] TACTICAL MAP | [ N ] ZOOM (" + Math.round(minimap.rangeMeters) + "m)"
+                    color: "#94A3B8"
+                    font.pixelSize: 9
+                    font.family: "Consolas"
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // Fullscreen Tactical Evacuation Map Overlay (Toggle with M key)
+    // =========================================================================
+    Item {
+        id: tacticalMapOverlay
+        visible: root.showTacticalMap && !root.carViewerMode
+        anchors.fill: parent
+
+        KolkataMinimap {
+            id: tacticalMap
+            anchors.fill: parent
+            vehicleCtrl: vehicleCtrl
+            fullscreen: true
+        }
+
+        // Quick Exit button in top right
+        Rectangle {
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: 16
+            width: 140
+            height: 36
+            radius: 4
+            color: "#1E293B"
+            border.color: "#38BDF8"
+            Text {
+                anchors.centerIn: parent
+                text: "[ M / ESC ] CLOSE"
+                color: "#38BDF8"
+                font.pixelSize: 11
+                font.bold: true
+                font.family: "Consolas"
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.showTacticalMap = false
+            }
+        }
+    }
+
+
 
     // =========================================================================
     // Car Viewer HUD Overlay (F12 Studio Mode)

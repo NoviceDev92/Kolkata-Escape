@@ -41,6 +41,8 @@ qt_add_executable(KolkataEscape
     src/CollisionDebugGeometry.cpp
     src/VehicleController.h
     src/VehicleController.cpp
+    src/KolkataMinimap.h
+    src/KolkataMinimap.cpp
 )
 
 set_source_files_properties(qml/Scene.qml PROPERTIES

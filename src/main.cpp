@@ -1,6 +1,7 @@
 #include "CampusBuilder.h"
 #include "CarModelGeometry.h"
 #include "CollisionDebugGeometry.h"
+#include "KolkataMinimap.h"
 #include "FacadeAtlas.h"
 #include "LandmarkBuilder.h"
 #include "MapLoader.h"
@@ -9,6 +10,7 @@
 #include "TileBuilder.h"
 #include "TrafficSystem.h"
 #include "VehicleController.h"
+#include "KolkataMinimap.h"
 
 #include <QDebug>
 #include <QGuiApplication>
@@ -52,6 +54,8 @@ int main(int argc, char *argv[]) {
     qmlRegisterAnonymousType<PropInstancing>("KolkataEscape", 1);
     qmlRegisterAnonymousType<CarPartGeometry>("KolkataEscape", 1);
     qmlRegisterType<CollisionDebugGeometry>("KolkataEscape", 1, 0, "CollisionDebugGeometry");
+    qmlRegisterType<KolkataMinimap>("KolkataEscape", 1, 0, "KolkataMinimap");
+    qmlRegisterType<KolkataMinimap>("KolkataEscape", 1, 0, "KolkataMinimap");
 
     TileManager tileManager(&loader);
 
