@@ -115,5 +115,13 @@ private:
 
     bool m_isMousePanning = false;
     QPointF m_lastMousePos;
+
+    // Performance Optimization: Spatial Road Edge Cache & Render Throttling
+    std::vector<const RoadEdge*> m_cachedNearbyEdges;
+    float m_lastCacheX = 1e9f;
+    float m_lastCacheZ = 1e9f;
+    float m_lastPaintedYaw = -999.0f;
+    float m_lastPaintedX = -999.0f;
+    float m_lastPaintedZ = -999.0f;
     float m_pulseTimer = 0.0f;
 };

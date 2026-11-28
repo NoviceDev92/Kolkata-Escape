@@ -5,6 +5,10 @@ project(KolkataEscape LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+if(NOT MSVC)
+    add_compile_options(-O2)
+endif()
+
 # Find Qt 6 (compatible with Qt 6.5 LTS up through Qt 6.12+)
 find_package(Qt6 REQUIRED COMPONENTS Widgets Quick Quick3D)
 

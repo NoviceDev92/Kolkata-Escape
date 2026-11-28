@@ -13,8 +13,8 @@ Q_DECLARE_METATYPE(TileBuildResult)
 
 namespace {
 
-constexpr float kShowRadiusMeters = 1500.0f;
-constexpr float kUnloadRadiusMeters = 2000.0f;
+constexpr float kShowRadiusMeters = 750.0f;
+constexpr float kUnloadRadiusMeters = 1100.0f;
 constexpr float kShadowBoxRadiusMeters = 150.0f;
 
 class TileWorker : public QRunnable {

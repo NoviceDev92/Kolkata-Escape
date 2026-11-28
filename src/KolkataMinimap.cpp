@@ -72,7 +72,23 @@ void KolkataMinimap::setVehicleCtrl(VehicleController *vc) {
     if (m_vehicleCtrl) {
         connect(m_vehicleCtrl, &VehicleController::poseChanged, this, [this]() {
             updateNavigationMetrics();
-            update();
+            if (!isVisible() || opacity() <= 0.01f) return;
+
+            if (m_fullscreen) {
+                float cx = m_vehicleCtrl->posX();
+                float cz = m_vehicleCtrl->posZ();
+                if (std::hypot(cx - m_lastPaintedX, cz - m_lastPaintedZ) > 4.0f) {
+                    update();
+                }
+            } else {
+                float cx = m_vehicleCtrl->posX();
+                float cz = m_vehicleCtrl->posZ();
+                float cyaw = m_vehicleCtrl->yawDeg();
+                if (std::hypot(cx - m_lastPaintedX, cz - m_lastPaintedZ) > 0.35f ||
+                    std::abs(cyaw - m_lastPaintedYaw) > 0.40f) {
+                    update();
+                }
+            }
         });
     }
     emit vehicleCtrlChanged();
@@ -275,6 +291,7 @@ void KolkataMinimap::updateNavigationMetrics() {
 }
 
 void KolkataMinimap::paint(QPainter *painter) {
+    if (!isVisible() || opacity() <= 0.01f) return;
     if (!m_vehicleCtrl || width() <= 1 || height() <= 1) return;
 
     painter->setRenderHint(QPainter::Antialiasing, true);
@@ -296,6 +313,10 @@ void KolkataMinimap::drawRadarMinimap(QPainter *painter) {
     float carX = m_vehicleCtrl->posX();
     float carZ = m_vehicleCtrl->posZ();
     float carYaw = m_vehicleCtrl->yawDeg();
+
+    m_lastPaintedX = carX;
+    m_lastPaintedZ = carZ;
+    m_lastPaintedYaw = carYaw;
 
     // 1. Circular Radar Clipping
     QPainterPath clipPath;
@@ -339,14 +360,31 @@ void KolkataMinimap::drawRadarMinimap(QPainter *painter) {
 
     const MapLoader *loader = m_vehicleCtrl->mapLoader();
     if (loader) {
-        const auto &edges = loader->mapData().edges();
         const float visR = m_rangeMeters * 1.5f;
 
-        // Draw Real OpenStreetMap Roads
+        // Dynamic spatial cache: only scan 60,000 edges when car moves > 45m
+        if (std::hypot(carX - m_lastCacheX, carZ - m_lastCacheZ) > 45.0f || m_cachedNearbyEdges.empty()) {
+            m_lastCacheX = carX;
+            m_lastCacheZ = carZ;
+            m_cachedNearbyEdges.clear();
+            const auto &allEdges = loader->mapData().edges();
+            const float cacheRadius = visR + 50.0f;
+            for (const auto &edge : allEdges) {
+                if (edge.points.size() < 2) continue;
+                float edgeWorldMinZ = -static_cast<float>(edge.bounds.bottom());
+                float edgeWorldMaxZ = -static_cast<float>(edge.bounds.top());
+                if (edgeWorldMinZ > carZ + cacheRadius || edgeWorldMaxZ < carZ - cacheRadius) continue;
+                if (edge.bounds.left() > carX + cacheRadius || edge.bounds.right() < carX - cacheRadius) continue;
+                m_cachedNearbyEdges.push_back(&edge);
+            }
+        }
+
+        // Draw Cached Nearby OpenStreetMap Roads (~150 edges instead of 60,000!)
         QPen primaryRoadPen(QColor(255, 180, 40, 230), 4.5f / scaleFactor, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
         QPen secondaryRoadPen(QColor(85, 105, 130, 180), 2.5f / scaleFactor, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
 
-        for (const auto &edge : edges) {
+        for (const auto *pEdge : m_cachedNearbyEdges) {
+            const auto &edge = *pEdge;
             if (edge.points.size() < 2) continue;
             // Quick bounding box check: edge.bounds is in (x, y) where y = -worldZ
             float edgeWorldMinZ = -static_cast<float>(edge.bounds.bottom());

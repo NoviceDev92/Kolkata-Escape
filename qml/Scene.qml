@@ -120,7 +120,7 @@ Window {
     property int frameCounter: 0
     property real elapsedAccum: 0.0
     property real currentFps: 0.0
-    property bool shadowsEnabled: true
+    property bool shadowsEnabled: false
     property real shadowRetryCooldown: 0.0
     property real warmupTimer: 0.8
     property int lowFpsStreak: 0
@@ -255,6 +255,13 @@ Window {
                     event.accepted = true
                     return
                 }
+            }
+
+            // Toggle Dynamic Shadows (F5 key)
+            if (event.key === Qt.Key_F5) {
+                root.shadowsEnabled = !root.shadowsEnabled
+                event.accepted = true
+                return
             }
 
             // Tactical Fullscreen Map toggle (M key)
@@ -1366,6 +1373,7 @@ Window {
                         position: Qt.vector3d(0, 60, 0)
                         scale: Qt.vector3d(0.018, 1.20, 0.018)
                         source: "#Cylinder"
+                        castsShadows: false
                         materials: [
                             PrincipledMaterial {
                                 baseColor: "#00F0FF"
@@ -1383,6 +1391,7 @@ Window {
                         position: Qt.vector3d(0, 0.3, 0)
                         scale: Qt.vector3d(0.14, 0.002, 0.14)
                         source: "#Cylinder"
+                        castsShadows: false
                         materials: [
                             PrincipledMaterial {
                                 baseColor: "#FFAA00"
@@ -2954,6 +2963,7 @@ Window {
             anchors.fill: parent
             vehicleCtrl: root.activeVehicleCtrl
             fullscreen: true
+            visible: root.showTacticalMap
         }
 
         // Quick Exit button in top right
