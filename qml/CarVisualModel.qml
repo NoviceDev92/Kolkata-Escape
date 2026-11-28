@@ -493,9 +493,9 @@ Node {
                 coneAngle: 42.0
                 innerConeAngle: 22.0
                 castsShadow: false
-                constantAttenuation: 1.0
-                linearAttenuation: 0.035
-                quadraticAttenuation: 0.0025
+                constantFade: 1.0
+                linearFade: 0.035
+                quadraticFade: 0.0025
                 visible: carRoot.headlightsOn
             }
 
@@ -509,9 +509,9 @@ Node {
                 coneAngle: 42.0
                 innerConeAngle: 22.0
                 castsShadow: false
-                constantAttenuation: 1.0
-                linearAttenuation: 0.035
-                quadraticAttenuation: 0.0025
+                constantFade: 1.0
+                linearFade: 0.035
+                quadraticFade: 0.0025
                 visible: carRoot.headlightsOn
             }
 
@@ -522,9 +522,9 @@ Node {
                 color: "#ff2020"
                 brightness: carRoot.isBraking ? 4.2 : 0.6
                 castsShadow: false
-                constantAttenuation: 1.0
-                linearAttenuation: 0.18
-                quadraticAttenuation: 0.07
+                constantFade: 1.0
+                linearFade: 0.18
+                quadraticFade: 0.07
                 visible: true
             }
         }
