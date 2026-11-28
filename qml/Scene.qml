@@ -10,6 +10,66 @@ Window {
     visible: true
     title: "Last Road Out (Kolkata Escape) - Stage 4A: Drivable Car"
 
+    // Calcutta Noir App State Machine:
+    // "MAIN_MENU", "STORY_PROLOGUE", "GAMEPLAY", "FREE_ROAM", "PAUSED"
+    property string appState: "MAIN_MENU"
+    property real menuOrbitAngle: 40.0
+    property bool showControlsHelp: false
+
+    // Lightning Flash & Atmosphere
+    property real lightningTimer: 6.0
+    property bool lightningFlash: false
+
+    // Story Prologue Sequencing
+    property real prologueTimer: 0.0
+    property vector3d prologueCamPos: Qt.vector3d(-128.0, 16.0, -225.0)
+    property real prologueCamYaw: -176.0
+    property real prologueCamPitch: -11.0
+    property string prologueTeletypeText: ""
+    property string prologueFullText: ""
+    property int prologueTextIndex: 0
+    property real prologueTextTimer: 0.0
+    property int prologueAct: 0
+
+    // Evacuation Telemetry
+    property real sectorTimeRemaining: 225.0 // 3:45 countdown
+    property real hullIntegrity: 100.0
+
+    function startStoryPrologue() {
+        root.appState = "STORY_PROLOGUE"
+        root.prologueTimer = 0.0
+        root.prologueAct = 0
+        root.prologueTextIndex = 0
+        root.prologueTeletypeText = ""
+        root.prologueFullText = ""
+        root.drivingMode = true
+        root.sectorTimeRemaining = 225.0
+        root.hullIntegrity = 100.0
+        vehicleCtrl.resetToRoad()
+        vehicleCtrl.resetInputs()
+        inputItem.forceActiveFocus()
+    }
+
+    function startGameplay() {
+        root.appState = "GAMEPLAY"
+        root.drivingMode = true
+        vehicleCtrl.resetToRoad()
+        vehicleCtrl.resetInputs()
+        inputItem.forceActiveFocus()
+        tileManager.updateCameraView(vehicleCtrl.camPosX, vehicleCtrl.camPosY, vehicleCtrl.camPosZ, vehicleCtrl.camYaw, vehicleCtrl.camPitch, root.width, root.height, 60.0)
+        streetFurniture.updateCamera(vehicleCtrl.camPosX, vehicleCtrl.camPosY, vehicleCtrl.camPosZ)
+    }
+
+    function startFreeRoam() {
+        root.appState = "FREE_ROAM"
+        root.drivingMode = true
+        vehicleCtrl.resetToRoad()
+        vehicleCtrl.resetInputs()
+        inputItem.forceActiveFocus()
+        tileManager.updateCameraView(vehicleCtrl.camPosX, vehicleCtrl.camPosY, vehicleCtrl.camPosZ, vehicleCtrl.camYaw, vehicleCtrl.camPitch, root.width, root.height, 60.0)
+        streetFurniture.updateCamera(vehicleCtrl.camPosX, vehicleCtrl.camPosY, vehicleCtrl.camPosZ)
+    }
+
     // Game mode: Driving Car vs Free-Fly Camera (toggle with F2)
     property bool drivingMode: true
     property bool showInputDebug: false
@@ -95,15 +155,12 @@ Window {
 
     Component.onCompleted: {
         inputItem.forceActiveFocus()
-        if (root.drivingMode) {
-            tileManager.updateCameraView(vehicleCtrl.camPosX, vehicleCtrl.camPosY, vehicleCtrl.camPosZ, vehicleCtrl.camYaw, vehicleCtrl.camPitch, root.width, root.height, 60.0)
-            streetFurniture.updateCamera(vehicleCtrl.camPosX, vehicleCtrl.camPosY, vehicleCtrl.camPosZ)
-            trafficSystem.tick(0.016, vehicleCtrl.posX, vehicleCtrl.posY, vehicleCtrl.posZ, true)
-        } else {
-            tileManager.updateCameraView(camPos.x, camPos.y, camPos.z, root.yaw, root.pitch, root.width, root.height, 150.0)
-            streetFurniture.updateCamera(camPos.x, camPos.y, camPos.z)
-            trafficSystem.tick(0.016, camPos.x, camPos.y, camPos.z, false)
-        }
+        var cx = vehicleCtrl ? vehicleCtrl.posX : -130.0
+        var cy = (vehicleCtrl ? vehicleCtrl.posY : 0.0) + 1.85
+        var cz = vehicleCtrl ? vehicleCtrl.posZ : -155.0
+        tileManager.updateCameraView(cx, cy, cz, root.menuOrbitAngle, -7.5, root.width, root.height, 60.0)
+        streetFurniture.updateCamera(cx, cy, cz)
+        trafficSystem.tick(0.016, cx, cy, cz, true)
     }
 
     function jumpTo(px, py, pz, yDeg, pDeg, spd) {
@@ -123,6 +180,81 @@ Window {
 
         Keys.onPressed: function(event) {
             if (event.isAutoRepeat) {
+                event.accepted = true
+                return
+            }
+
+            // Global Help Modal toggle
+            if (root.showControlsHelp) {
+                if (event.key === Qt.Key_Escape || event.key === Qt.Key_5) {
+                    root.showControlsHelp = false
+                    event.accepted = true
+                    return
+                }
+            }
+
+            // Main Menu keyboard navigation
+            if (root.appState === "MAIN_MENU" && !root.carViewerMode) {
+                if (event.key === Qt.Key_1 || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                    root.startStoryPrologue()
+                    event.accepted = true
+                    return
+                }
+                if (event.key === Qt.Key_2) {
+                    root.startFreeRoam()
+                    event.accepted = true
+                    return
+                }
+                if (event.key === Qt.Key_3) {
+                    root.carViewerMode = true
+                    root.carViewerDisplayMode = 1
+                    root.turntableAngle = 45.0
+                    event.accepted = true
+                    return
+                }
+                if (event.key === Qt.Key_4) {
+                    root.startStoryPrologue()
+                    event.accepted = true
+                    return
+                }
+                if (event.key === Qt.Key_5) {
+                    root.showControlsHelp = true
+                    event.accepted = true
+                    return
+                }
+            }
+
+            // Story Prologue skip controls
+            if (root.appState === "STORY_PROLOGUE") {
+                if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Escape) {
+                    root.startGameplay()
+                    event.accepted = true
+                    return
+                }
+            }
+
+            // Paused state controls
+            if (root.appState === "PAUSED") {
+                if (event.key === Qt.Key_Escape || event.key === Qt.Key_1) {
+                    root.appState = "GAMEPLAY"
+                    event.accepted = true
+                    return
+                }
+                if (event.key === Qt.Key_2) {
+                    root.startGameplay()
+                    event.accepted = true
+                    return
+                }
+                if (event.key === Qt.Key_3) {
+                    root.appState = "MAIN_MENU"
+                    event.accepted = true
+                    return
+                }
+            }
+
+            // In Gameplay state: Escape pauses
+            if ((root.appState === "GAMEPLAY" || root.appState === "FREE_ROAM") && event.key === Qt.Key_Escape && !root.carViewerMode) {
+                root.appState = "PAUSED"
                 event.accepted = true
                 return
             }
@@ -844,57 +976,57 @@ Window {
 
             environment: ExtendedSceneEnvironment {
                 backgroundMode: root.carViewerMode ? SceneEnvironment.Color : SceneEnvironment.SkyBox
-                clearColor: "#e2e8f0"
-                skyboxBlurAmount: 0.18
+                clearColor: "#05070a"
+                skyboxBlurAmount: 0.20
                 debugSettings: DebugSettings {
                     wireframeEnabled: root.carViewerMode && root.carViewerDisplayMode === 2
                 }
                 lightProbe: Texture {
                     textureData: ProceduralSkyTextureData {
-                        skyTopColor: "#547fae"
-                        skyHorizonColor: "#e6d4bc"
-                        skyCurve: 0.44
-                        skyEnergy: 1.0
-                        groundBottomColor: "#e0ceb6"
-                        groundHorizonColor: "#e6d4bc"
-                        groundCurve: 0.55
-                        groundEnergy: 1.0
-                        sunColor: "#ffe2aa"
-                        sunLatitude: 22.0
-                        sunLongitude: 130.0
+                        skyTopColor: "#050812"
+                        skyHorizonColor: root.lightningFlash ? "#506584" : "#1a1208"
+                        skyCurve: 0.25
+                        skyEnergy: root.lightningFlash ? 2.6 : 0.35
+                        groundBottomColor: "#06070a"
+                        groundHorizonColor: "#121418"
+                        groundCurve: 0.65
+                        groundEnergy: 0.35
+                        sunColor: root.lightningFlash ? "#d8eeff" : "#566a84"
+                        sunLatitude: 42.0
+                        sunLongitude: 140.0
                         sunAngleMin: 0.8
                         sunAngleMax: 3.5
                         sunCurve: 0.45
-                        sunEnergy: 1.25
+                        sunEnergy: root.lightningFlash ? 2.0 : 0.15
                     }
                 }
-                probeExposure: 1.0
+                probeExposure: 0.65
                 tonemapMode: SceneEnvironment.TonemapModeAces
                 exposure: 1.0
                 aoEnabled: true
-                aoStrength: 45
+                aoStrength: 50
                 aoDistance: 6.0
                 aoSoftness: 25
                 aoSampleRate: 1
                 fxaaEnabled: false
                 fog: Fog {
                     enabled: !root.carViewerMode
-                    color: "#e6d4bc"
+                    color: root.lightningFlash ? "#334458" : "#090d14"
                     depthEnabled: true
-                    depthNear: 380
-                    depthFar: 1620
-                    depthCurve: 0.75
-                    density: 0.70
+                    depthNear: 120
+                    depthFar: 850
+                    depthCurve: 0.85
+                    density: 0.80
                 }
             }
 
-            // Tight 60 m shadow box in driving mode (150 m in free-fly)
+            // Midnight Storm Directional Light (Moonlight with periodic lightning pulses)
             DirectionalLight {
                 visible: !root.carViewerMode
-                eulerRotation: Qt.vector3d(-22, 130, 0)
-                color: "#ffdda6"
-                ambientColor: "#6e747c"
-                brightness: 1.80
+                eulerRotation: Qt.vector3d(-42, 140, 0)
+                color: root.lightningFlash ? "#d5e8ff" : "#556882"
+                ambientColor: root.lightningFlash ? "#36465c" : "#0e131d"
+                brightness: root.lightningFlash ? 2.8 : 0.42
                 castsShadow: root.shadowsEnabled
                 softShadowQuality: Light.Hard
                 shadowMapQuality: Light.ShadowMapQualityMedium
@@ -905,24 +1037,58 @@ Window {
 
             Node {
                 id: cameraRig
-                position: root.carViewerMode
-                          ? (root.carViewerDisplayMode === 5
-                             ? Qt.vector3d(0.38, 1.15, 0.10)
-                             : (root.carViewerDisplayMode === 6
-                                ? Qt.vector3d(2.4 * Math.sin(root.turntableAngle * Math.PI / 180.0), 1.25, 2.4 * Math.cos(root.turntableAngle * Math.PI / 180.0))
-                                : Qt.vector3d(5.2 * Math.sin(root.turntableAngle * Math.PI / 180.0), 1.5, 5.2 * Math.cos(root.turntableAngle * Math.PI / 180.0))))
-                          : (root.drivingMode ? Qt.vector3d(vehicleCtrl.camPosX, vehicleCtrl.camPosY, vehicleCtrl.camPosZ) : root.camPos)
-                eulerRotation.y: root.carViewerMode
-                          ? (root.carViewerDisplayMode === 5
-                             ? 0.0
-                             : (root.turntableAngle + 180.0))
-                          : (root.drivingMode ? -vehicleCtrl.camYaw : root.yaw)
+                position: {
+                    if (root.carViewerMode) {
+                        return (root.carViewerDisplayMode === 5
+                                ? Qt.vector3d(0.38, 1.15, 0.10)
+                                : (root.carViewerDisplayMode === 6
+                                   ? Qt.vector3d(2.4 * Math.sin(root.turntableAngle * Math.PI / 180.0), 1.25, 2.4 * Math.cos(root.turntableAngle * Math.PI / 180.0))
+                                   : Qt.vector3d(5.2 * Math.sin(root.turntableAngle * Math.PI / 180.0), 1.5, 5.2 * Math.cos(root.turntableAngle * Math.PI / 180.0))))
+                    } else if (root.appState === "MAIN_MENU") {
+                        var cx = vehicleCtrl ? vehicleCtrl.posX : -130.0
+                        var cy = (vehicleCtrl ? vehicleCtrl.posY : 0.0) + 1.85
+                        var cz = vehicleCtrl ? vehicleCtrl.posZ : -155.0
+                        var ang = root.menuOrbitAngle * Math.PI / 180.0
+                        return Qt.vector3d(cx + 6.4 * Math.sin(ang), cy, cz + 6.4 * Math.cos(ang))
+                    } else if (root.appState === "STORY_PROLOGUE") {
+                        return root.prologueCamPos
+                    } else if (root.drivingMode) {
+                        return Qt.vector3d(vehicleCtrl.camPosX, vehicleCtrl.camPosY, vehicleCtrl.camPosZ)
+                    } else {
+                        return root.camPos
+                    }
+                }
+                eulerRotation.y: {
+                    if (root.carViewerMode) {
+                        return (root.carViewerDisplayMode === 5
+                                ? 0.0
+                                : (root.turntableAngle + 180.0))
+                    } else if (root.appState === "MAIN_MENU") {
+                        return -(root.menuOrbitAngle + 180.0)
+                    } else if (root.appState === "STORY_PROLOGUE") {
+                        return root.prologueCamYaw
+                    } else if (root.drivingMode) {
+                        return -vehicleCtrl.camYaw
+                    } else {
+                        return root.yaw
+                    }
+                }
 
                 PerspectiveCamera {
                     id: camera
-                    eulerRotation.x: root.carViewerMode
-                              ? (root.carViewerDisplayMode === 5 ? 0.0 : (root.carViewerDisplayMode === 6 ? -14.0 : -12.0))
-                              : (root.drivingMode ? vehicleCtrl.camPitch : root.pitch)
+                    eulerRotation.x: {
+                        if (root.carViewerMode) {
+                            return (root.carViewerDisplayMode === 5 ? 0.0 : (root.carViewerDisplayMode === 6 ? -14.0 : -12.0))
+                        } else if (root.appState === "MAIN_MENU") {
+                            return -7.5
+                        } else if (root.appState === "STORY_PROLOGUE") {
+                            return root.prologueCamPitch
+                        } else if (root.drivingMode) {
+                            return vehicleCtrl.camPitch
+                        } else {
+                            return root.pitch
+                        }
+                    }
                     clipNear: (root.carViewerMode && (root.carViewerDisplayMode === 5 || root.carViewerDisplayMode === 6)) ? 0.05 : ((root.drivingMode && vehicleCtrl && vehicleCtrl.cameraMode === 1) ? 0.05 : 0.15)
                     clipFar: 3000
                     fieldOfView: root.carViewerMode
@@ -1484,6 +1650,7 @@ Window {
                     rollDeg: vehicleCtrl ? vehicleCtrl.rollDeg : 0.0
                     isBraking: vehicleCtrl ? vehicleCtrl.isBraking : false
                     castsShadows: root.shadowsEnabled
+                    headlightsOn: (root.appState !== "STORY_PROLOGUE" || root.prologueAct >= 4)
                     speedoDialMat: speedoDialMat
                     tachoDialMat: tachoDialMat
                     mfdScreenMat: mfdScreenMat
@@ -1768,10 +1935,123 @@ Window {
         }
     }
 
+    Timer {
+        id: lightningResetTimer
+        interval: 110
+        repeat: false
+        onTriggered: {
+            root.lightningFlash = false
+        }
+    }
+
     FrameAnimation {
         running: true
         onTriggered: {
             var dt = Math.min(frameTime, 0.1)
+
+            // Random distant lightning timer
+            root.lightningTimer -= dt
+            if (root.lightningTimer <= 0.0) {
+                root.lightningFlash = true
+                lightningResetTimer.restart()
+                root.lightningTimer = 5.0 + Math.random() * 8.0
+            }
+
+            // Menu state animation
+            if (root.appState === "MAIN_MENU" && !root.carViewerMode) {
+                root.menuOrbitAngle = (root.menuOrbitAngle + dt * 10.0) % 360.0
+                tileManager.updateCameraView(cameraRig.position.x, cameraRig.position.y, cameraRig.position.z, cameraRig.eulerRotation.y, -7.5, root.width, root.height, 60.0)
+                streetFurniture.updateCamera(cameraRig.position.x, cameraRig.position.y, cameraRig.position.z)
+                return
+            }
+
+            // Story Prologue sequence
+            if (root.appState === "STORY_PROLOGUE") {
+                root.prologueTimer += dt
+                var pTime = root.prologueTimer
+
+                // Teletype typewriter progress
+                root.prologueTextTimer += dt
+                if (root.prologueTextTimer >= 0.022 && root.prologueTextIndex < root.prologueFullText.length) {
+                    root.prologueTextIndex += 1
+                    root.prologueTeletypeText = root.prologueFullText.substring(0, root.prologueTextIndex)
+                    root.prologueTextTimer = 0.0
+                }
+
+                if (pTime < 7.0) {
+                    // Act 1: Raja S.C. Mullick Road Calm
+                    if (root.prologueAct !== 1) {
+                        root.prologueAct = 1
+                        root.prologueFullText = "22:42 IST // RAJA S.C. MULLICK ROAD\nGeological monitoring stations report deep subterranean harmonic tremor along Hooghly fault line. City electrical grid voltages fluctuating."
+                        root.prologueTextIndex = 0
+                        root.prologueTeletypeText = ""
+                    }
+                    var t1 = pTime / 7.0
+                    root.prologueCamPos = Qt.vector3d(-128.0, 16.0 - 5.0 * t1, -225.0 + 55.0 * t1)
+                    root.prologueCamYaw = -176.0
+                    root.prologueCamPitch = -11.0
+                } else if (pTime < 14.0) {
+                    // Act 2: Blackout & Seismic Shockwave
+                    if (root.prologueAct !== 2) {
+                        root.prologueAct = 2
+                        root.prologueFullText = "EMERGENCY BROADCAST // GRID FAILURE\nCESC Southern Substation has tripped. Hooghly embankment breaches confirmed. Critical subsidence fissure opening southward."
+                        root.prologueTextIndex = 0
+                        root.prologueTeletypeText = ""
+                        root.lightningFlash = true
+                        lightningResetTimer.restart()
+                    }
+                    var t2 = (pTime - 7.0) / 7.0
+                    var shakeX = Math.sin(pTime * 38.0) * 0.45 * (1.0 - t2 * 0.3)
+                    var shakeY = Math.cos(pTime * 46.0) * 0.35 * (1.0 - t2 * 0.3)
+                    root.prologueCamPos = Qt.vector3d(-132.0 + shakeX, 9.5 + shakeY, -178.0 + 16.0 * t2)
+                    root.prologueCamYaw = -162.0 + shakeX * 4.0
+                    root.prologueCamPitch = -9.0 + shakeY * 3.5
+                } else if (pTime < 21.0) {
+                    // Act 3: Evacuation Directive
+                    if (root.prologueAct !== 3) {
+                        root.prologueAct = 3
+                        root.prologueFullText = "SECTOR EVACUATION DIRECTIVE ACTIVE\nAll civilian units scramble toward Northern Relay / Second Hooghly Bridge. Avoid damaged flyovers. Navigate through JU Gate 3."
+                        root.prologueTextIndex = 0
+                        root.prologueTeletypeText = ""
+                    }
+                    var t3 = (pTime - 14.0) / 7.0
+                    root.prologueCamPos = Qt.vector3d(-146.0 + 20.0 * t3, 4.8, -172.0 + 10.0 * t3)
+                    root.prologueCamYaw = -72.0 - 28.0 * t3
+                    root.prologueCamPitch = -6.5
+                } else if (pTime < 28.0) {
+                    // Act 4: Rig Ignition
+                    if (root.prologueAct !== 4) {
+                        root.prologueAct = 4
+                        root.prologueFullText = "IGNITION ENGAGED // HULL AT 100%\nEngine running. Headlights active. The roads are breaking apart. Survive the collapse and reach the extraction relay."
+                        root.prologueTextIndex = 0
+                        root.prologueTeletypeText = ""
+                    }
+                    var t4 = (pTime - 21.0) / 7.0
+                    var carX = vehicleCtrl ? vehicleCtrl.posX : -130.0
+                    var carY = vehicleCtrl ? vehicleCtrl.posY : 0.0
+                    var carZ = vehicleCtrl ? vehicleCtrl.posZ : -155.0
+                    root.prologueCamPos = Qt.vector3d(carX - 2.8 * Math.cos(t4 * 1.6), carY + 0.75, carZ - 3.2 + 0.8 * t4)
+                    root.prologueCamYaw = -18.0 + 24.0 * t4
+                    root.prologueCamPitch = 3.5
+                } else {
+                    root.startGameplay()
+                    return
+                }
+
+                tileManager.updateCameraView(root.prologueCamPos.x, root.prologueCamPos.y, root.prologueCamPos.z, root.prologueCamYaw, root.prologueCamPitch, root.width, root.height, 60.0)
+                streetFurniture.updateCamera(root.prologueCamPos.x, root.prologueCamPos.y, root.prologueCamPos.z)
+                return
+            }
+
+            if (root.appState === "PAUSED") {
+                return
+            }
+
+            if (root.appState === "GAMEPLAY") {
+                if (root.sectorTimeRemaining > 0.0) {
+                    root.sectorTimeRemaining = Math.max(0.0, root.sectorTimeRemaining - dt)
+                }
+            }
 
             root.frameCounter += 1
             root.elapsedAccum += frameTime
@@ -1870,15 +2150,15 @@ Window {
 
     // HUD overlay (Adaptive for Driving Mode and Free-Fly Mode)
     Rectangle {
-        visible: !root.carViewerMode
+        visible: !root.carViewerMode && (root.appState === "GAMEPLAY" || root.appState === "FREE_ROAM")
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.margins: 14
-        width: Math.max(260, hudCol.implicitWidth + 24)
+        width: Math.max(280, hudCol.implicitWidth + 24)
         height: hudCol.implicitHeight + 20
-        color: "#DD10141C"
+        color: "#E50A0E18"
         radius: 8
-        border.color: "#44FFFFFF"
+        border.color: "#55FFB020"
         border.width: 1
 
         Column {
@@ -1890,10 +2170,11 @@ Window {
             Row {
                 spacing: 8
                 Text {
-                    text: root.drivingMode ? "LAST ROAD OUT" : "KOLKATA 3D EXPLORER"
-                    color: "#E5C158"
+                    text: root.appState === "GAMEPLAY" ? "CALCUTTA NOIR // ESCAPE" : (root.drivingMode ? "LAST ROAD OUT" : "KOLKATA 3D EXPLORER")
+                    color: "#FFAA00"
                     font.pixelSize: 13
                     font.bold: true
+                    font.family: "Consolas"
                 }
                 Rectangle {
                     visible: root.drivingMode
@@ -1940,6 +2221,59 @@ Window {
                         font.pixelSize: 10
                     }
                 }
+            }
+
+            // Calcutta Noir Evacuation Telemetry
+            Column {
+                visible: root.appState === "GAMEPLAY"
+                spacing: 3
+
+                Rectangle { width: 250; height: 1; color: "#44FFAA00" }
+
+                Row {
+                    spacing: 8
+                    Text { text: "SECTOR COLLAPSE:"; color: "#FFAA00"; font.pixelSize: 10; font.bold: true; font.family: "Consolas" }
+                    Text {
+                        text: {
+                            var mins = Math.floor(root.sectorTimeRemaining / 60)
+                            var secs = Math.floor(root.sectorTimeRemaining % 60)
+                            var ms = Math.floor((root.sectorTimeRemaining % 1) * 100)
+                            return (mins < 10 ? "0" + mins : mins) + ":" + (secs < 10 ? "0" + secs : secs) + "." + (ms < 10 ? "0" + ms : ms)
+                        }
+                        color: root.sectorTimeRemaining < 60.0 ? "#FF3333" : "#FFCC00"
+                        font.pixelSize: 12
+                        font.bold: true
+                        font.family: "Consolas"
+                    }
+                }
+
+                Row {
+                    spacing: 8
+                    Text { text: "HULL INTEGRITY: "; color: "#94A3B8"; font.pixelSize: 10; font.bold: true; font.family: "Consolas" }
+                    Rectangle {
+                        width: 100
+                        height: 9
+                        radius: 2
+                        color: "#1E293B"
+                        border.color: "#334155"
+                        Rectangle {
+                            width: Math.max(0, Math.min(parent.width, parent.width * (root.hullIntegrity / 100.0)))
+                            height: parent.height
+                            radius: 2
+                            color: root.hullIntegrity > 50 ? "#10B981" : (root.hullIntegrity > 25 ? "#F59E0B" : "#EF4444")
+                        }
+                    }
+                    Text { text: Math.round(root.hullIntegrity) + "%"; color: "#F8FAFC"; font.pixelSize: 10; font.bold: true; font.family: "Consolas" }
+                }
+
+                Text {
+                    text: "SECTOR: RAJA S.C. MULLICK RD // JU GATE 3"
+                    color: "#94A3B8"
+                    font.pixelSize: 9
+                    font.family: "Consolas"
+                }
+
+                Rectangle { width: 250; height: 1; color: "#334155" }
             }
 
             // Driving Mode Speedometer & Drivetrain
@@ -2666,6 +3000,709 @@ Window {
                 color: "#94A3B8"
                 font.pixelSize: 11
                 font.family: "Consolas"
+            }
+        }
+    }
+
+    // =========================================================================
+    // 1. CALCUTTA NOIR MAIN MENU OVERLAY
+    // =========================================================================
+    Item {
+        id: mainMenuOverlay
+        visible: root.appState === "MAIN_MENU" && !root.carViewerMode
+        anchors.fill: parent
+
+        // Vignette dark gradient overlay on left for menu readability
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "#EE080C14" }
+                GradientStop { position: 0.45; color: "#BB0B101C" }
+                GradientStop { position: 1.0; color: "#22050810" }
+            }
+        }
+
+        // Left Branding & Navigation Panel
+        Column {
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.margins: 48
+            width: Math.min(parent.width * 0.45, 520)
+            spacing: 22
+
+            // Top Status Badge
+            Rectangle {
+                width: badgeRow.implicitWidth + 20
+                height: 26
+                radius: 4
+                color: "#182030"
+                border.color: "#FFAA00"
+                border.width: 1
+
+                Row {
+                    id: badgeRow
+                    anchors.centerIn: parent
+                    spacing: 8
+                    Rectangle {
+                        width: 8; height: 8; radius: 4; color: "#FF3333"
+                        SequentialAnimation on opacity {
+                            loops: Animation.Infinite
+                            PropertyAnimation { to: 0.2; duration: 600 }
+                            PropertyAnimation { to: 1.0; duration: 600 }
+                        }
+                    }
+                    Text {
+                        text: "SECTOR 04 — JADAVPUR CAMPUS // SUBSIDENCE LEVEL: CRITICAL"
+                        color: "#FFAA00"
+                        font.pixelSize: 10
+                        font.bold: true
+                        font.family: "Consolas"
+                    }
+                }
+            }
+
+            // Title & Subtitle
+            Column {
+                spacing: 4
+                Text {
+                    text: "KOLKATA"
+                    color: "#FFFFFF"
+                    font.pixelSize: 42
+                    font.bold: true
+                    font.letterSpacing: 3.0
+                    font.family: "Segoe UI, Arial, sans-serif"
+                }
+                Text {
+                    text: "LAST ROAD OUT"
+                    color: "#FFAA00"
+                    font.pixelSize: 32
+                    font.bold: true
+                    font.letterSpacing: 2.0
+                    font.family: "Segoe UI, Arial, sans-serif"
+                }
+                Text {
+                    text: "// CALCUTTA NOIR SURVIVAL EDITION"
+                    color: "#94A3B8"
+                    font.pixelSize: 13
+                    font.bold: true
+                    font.letterSpacing: 1.5
+                    font.family: "Consolas"
+                }
+            }
+
+            // Hazard Line Divider
+            Rectangle {
+                width: parent.width
+                height: 2
+                color: "#FFAA00"
+            }
+
+            // Menu Items List
+            Column {
+                spacing: 12
+                width: parent.width
+
+                // Button 1: Enter Escape (Story Mode)
+                Rectangle {
+                    width: parent.width
+                    height: 52
+                    radius: 6
+                    color: btnArea1.containsMouse ? "#2B374E" : "#1A2234"
+                    border.color: btnArea1.containsMouse ? "#FFAA00" : "#3B4D6E"
+                    border.width: btnArea1.containsMouse ? 2 : 1
+
+                    Row {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        spacing: 14
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "[ 1 ]"
+                            color: "#FFAA00"
+                            font.pixelSize: 15
+                            font.bold: true
+                            font.family: "Consolas"
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+                            Text {
+                                text: "ENTER ESCAPE (STORY MODE)"
+                                color: "#FFFFFF"
+                                font.pixelSize: 14
+                                font.bold: true
+                                font.family: "Consolas"
+                            }
+                            Text {
+                                text: "Play the 4-act disaster prologue & escape the crumbling city"
+                                color: "#94A3B8"
+                                font.pixelSize: 10
+                                font.family: "Consolas"
+                            }
+                        }
+                    }
+                    MouseArea {
+                        id: btnArea1
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.startStoryPrologue()
+                    }
+                }
+
+                // Button 2: Reconnaissance (Free Roam)
+                Rectangle {
+                    width: parent.width
+                    height: 52
+                    radius: 6
+                    color: btnArea2.containsMouse ? "#2B374E" : "#151C2C"
+                    border.color: btnArea2.containsMouse ? "#38BDF8" : "#2E3D56"
+                    border.width: btnArea2.containsMouse ? 2 : 1
+
+                    Row {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        spacing: 14
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "[ 2 ]"
+                            color: "#38BDF8"
+                            font.pixelSize: 15
+                            font.bold: true
+                            font.family: "Consolas"
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+                            Text {
+                                text: "RECONNAISSANCE (FREE DRIVE)"
+                                color: "#E2E8F0"
+                                font.pixelSize: 14
+                                font.bold: true
+                                font.family: "Consolas"
+                            }
+                            Text {
+                                text: "Explore the 5 km modeled Kolkata city grid with zero timers"
+                                color: "#94A3B8"
+                                font.pixelSize: 10
+                                font.family: "Consolas"
+                            }
+                        }
+                    }
+                    MouseArea {
+                        id: btnArea2
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.startFreeRoam()
+                    }
+                }
+
+                // Button 3: Survivor Rig Studio
+                Rectangle {
+                    width: parent.width
+                    height: 52
+                    radius: 6
+                    color: btnArea3.containsMouse ? "#2B374E" : "#151C2C"
+                    border.color: btnArea3.containsMouse ? "#10B981" : "#2E3D56"
+                    border.width: btnArea3.containsMouse ? 2 : 1
+
+                    Row {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        spacing: 14
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "[ 3 ]"
+                            color: "#10B981"
+                            font.pixelSize: 15
+                            font.bold: true
+                            font.family: "Consolas"
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+                            Text {
+                                text: "SURVIVOR RIG STUDIO"
+                                color: "#E2E8F0"
+                                font.pixelSize: 14
+                                font.bold: true
+                                font.family: "Consolas"
+                            }
+                            Text {
+                                text: "3D turntable vehicle inspector & RHD cockpit cabin examination"
+                                color: "#94A3B8"
+                                font.pixelSize: 10
+                                font.family: "Consolas"
+                            }
+                        }
+                    }
+                    MouseArea {
+                        id: btnArea3
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.carViewerMode = true
+                            root.carViewerDisplayMode = 1
+                            root.turntableAngle = 45.0
+                        }
+                    }
+                }
+
+                // Button 4: Prologue Archive
+                Rectangle {
+                    width: parent.width
+                    height: 52
+                    radius: 6
+                    color: btnArea4.containsMouse ? "#2B374E" : "#151C2C"
+                    border.color: btnArea4.containsMouse ? "#F59E0B" : "#2E3D56"
+                    border.width: btnArea4.containsMouse ? 2 : 1
+
+                    Row {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        spacing: 14
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "[ 4 ]"
+                            color: "#F59E0B"
+                            font.pixelSize: 15
+                            font.bold: true
+                            font.family: "Consolas"
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+                            Text {
+                                text: "PROLOGUE ARCHIVE"
+                                color: "#E2E8F0"
+                                font.pixelSize: 14
+                                font.bold: true
+                                font.family: "Consolas"
+                            }
+                            Text {
+                                text: "Replay the 3D cinematic emergency broadcast cutscene"
+                                color: "#94A3B8"
+                                font.pixelSize: 10
+                                font.family: "Consolas"
+                            }
+                        }
+                    }
+                    MouseArea {
+                        id: btnArea4
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.startStoryPrologue()
+                    }
+                }
+
+                // Button 5: Controls & Telemetry
+                Rectangle {
+                    width: parent.width
+                    height: 52
+                    radius: 6
+                    color: btnArea5.containsMouse ? "#2B374E" : "#151C2C"
+                    border.color: btnArea5.containsMouse ? "#A855F7" : "#2E3D56"
+                    border.width: btnArea5.containsMouse ? 2 : 1
+
+                    Row {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        spacing: 14
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "[ 5 ]"
+                            color: "#A855F7"
+                            font.pixelSize: 15
+                            font.bold: true
+                            font.family: "Consolas"
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+                            Text {
+                                text: "CONTROLS & TELEMETRY"
+                                color: "#E2E8F0"
+                                font.pixelSize: 14
+                                font.bold: true
+                                font.family: "Consolas"
+                            }
+                            Text {
+                                text: "View keyboard mapping, transmission, and survival dynamics"
+                                color: "#94A3B8"
+                                font.pixelSize: 10
+                                font.family: "Consolas"
+                            }
+                        }
+                    }
+                    MouseArea {
+                        id: btnArea5
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.showControlsHelp = true
+                    }
+                }
+            }
+
+            // Bottom Tech Info
+            Text {
+                text: "Qt Quick 3D | 116k Real OSM Buildings | 120 Hz Substep Physics | Night Storm"
+                color: "#64748B"
+                font.pixelSize: 10
+                font.family: "Consolas"
+            }
+        }
+    }
+
+    // =========================================================================
+    // 2. 3D CINEMATIC STORY PROLOGUE OVERLAY
+    // =========================================================================
+    Item {
+        id: prologueOverlay
+        visible: root.appState === "STORY_PROLOGUE"
+        anchors.fill: parent
+
+        // Top Cinematic Letterbox Bar
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 72
+            color: "#05070A"
+
+            Row {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 32
+                spacing: 12
+
+                Rectangle {
+                    width: 10; height: 10; radius: 5; color: "#EF4444"
+                    SequentialAnimation on opacity {
+                        loops: Animation.Infinite
+                        PropertyAnimation { to: 0.1; duration: 400 }
+                        PropertyAnimation { to: 1.0; duration: 400 }
+                    }
+                }
+                Text {
+                    text: "LIVE EVACUATION BROADCAST // CHANNEL 94.2 MHz // ACT " + root.prologueAct + " OF 4"
+                    color: "#EF4444"
+                    font.pixelSize: 12
+                    font.bold: true
+                    font.family: "Consolas"
+                }
+            }
+
+            // Skip Button
+            Rectangle {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.rightMargin: 32
+                width: skipTxt.implicitWidth + 24
+                height: 36
+                radius: 4
+                color: skipArea.containsMouse ? "#2B374E" : "#141C2B"
+                border.color: "#FFAA00"
+                border.width: 1
+
+                Text {
+                    id: skipTxt
+                    anchors.centerIn: parent
+                    text: "[ SPACE / ENTER / ESC ] SKIP"
+                    color: "#FFAA00"
+                    font.pixelSize: 11
+                    font.bold: true
+                    font.family: "Consolas"
+                }
+                MouseArea {
+                    id: skipArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.startGameplay()
+                }
+            }
+        }
+
+        // Bottom Cinematic Letterbox & Teletype Terminal Bar
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 120
+            color: "#05070A"
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 2
+                color: "#FFAA00"
+            }
+
+            Column {
+                anchors.centerIn: parent
+                width: Math.min(parent.width - 64, 960)
+                spacing: 6
+
+                Text {
+                    text: root.prologueTeletypeText + (Math.floor(root.prologueTimer * 4) % 2 === 0 ? "█" : " ")
+                    color: "#FFAA00"
+                    font.pixelSize: 14
+                    font.bold: true
+                    font.family: "Consolas"
+                    wrapMode: Text.Wrap
+                    width: parent.width
+                    lineHeight: 1.3
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // 3. PAUSE MENU OVERLAY
+    // =========================================================================
+    Item {
+        id: pauseMenuOverlay
+        visible: root.appState === "PAUSED"
+        anchors.fill: parent
+
+        // Dark dim backdrop
+        Rectangle {
+            anchors.fill: parent
+            color: "#D5080C14"
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: 440
+            height: 340
+            radius: 8
+            color: "#101622"
+            border.color: "#FFAA00"
+            border.width: 1.5
+
+            Column {
+                anchors.centerIn: parent
+                width: parent.width - 48
+                spacing: 16
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "// EVACUATION PAUSED"
+                    color: "#FFAA00"
+                    font.pixelSize: 18
+                    font.bold: true
+                    font.family: "Consolas"
+                }
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "SECTOR: RAJA S.C. MULLICK RD // JU GATE 3"
+                    color: "#94A3B8"
+                    font.pixelSize: 11
+                    font.family: "Consolas"
+                }
+
+                Rectangle { width: parent.width; height: 1; color: "#334155" }
+
+                // Button 1: Resume
+                Rectangle {
+                    width: parent.width
+                    height: 44
+                    radius: 5
+                    color: pArea1.containsMouse ? "#2B374E" : "#1A2234"
+                    border.color: "#3B4D6E"
+                    Text {
+                        anchors.centerIn: parent
+                        text: "[ 1 / ESC ] RESUME ESCAPE"
+                        color: "#FFFFFF"
+                        font.pixelSize: 13
+                        font.bold: true
+                        font.family: "Consolas"
+                    }
+                    MouseArea {
+                        id: pArea1
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.appState = "GAMEPLAY"
+                    }
+                }
+
+                // Button 2: Restart
+                Rectangle {
+                    width: parent.width
+                    height: 44
+                    radius: 5
+                    color: pArea2.containsMouse ? "#2B374E" : "#1A2234"
+                    border.color: "#3B4D6E"
+                    Text {
+                        anchors.centerIn: parent
+                        text: "[ 2 ] RESTART RUN (JU GATE 3)"
+                        color: "#E2E8F0"
+                        font.pixelSize: 13
+                        font.bold: true
+                        font.family: "Consolas"
+                    }
+                    MouseArea {
+                        id: pArea2
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.startGameplay()
+                    }
+                }
+
+                // Button 3: Main Menu
+                Rectangle {
+                    width: parent.width
+                    height: 44
+                    radius: 5
+                    color: pArea3.containsMouse ? "#3A2228" : "#22161A"
+                    border.color: "#772828"
+                    Text {
+                        anchors.centerIn: parent
+                        text: "[ 3 ] RETURN TO MAIN MENU"
+                        color: "#F87171"
+                        font.pixelSize: 13
+                        font.bold: true
+                        font.family: "Consolas"
+                    }
+                    MouseArea {
+                        id: pArea3
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.appState = "MAIN_MENU"
+                    }
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // 4. CONTROLS & TELEMETRY HELP MODAL
+    // =========================================================================
+    Item {
+        id: controlsHelpOverlay
+        visible: root.showControlsHelp
+        anchors.fill: parent
+
+        Rectangle {
+            anchors.fill: parent
+            color: "#DD080C14"
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 48, 720)
+            height: Math.min(parent.height - 48, 540)
+            radius: 8
+            color: "#0F172A"
+            border.color: "#38BDF8"
+            border.width: 1.5
+
+            Column {
+                anchors.fill: parent
+                anchors.margins: 24
+                spacing: 14
+
+                Row {
+                    width: parent.width
+                    Text {
+                        text: "CALCUTTA NOIR // CONTROLS & SURVIVAL MANUAL"
+                        color: "#38BDF8"
+                        font.pixelSize: 16
+                        font.bold: true
+                        font.family: "Consolas"
+                    }
+                }
+
+                Rectangle { width: parent.width; height: 1; color: "#334155" }
+
+                Column {
+                    spacing: 8
+                    width: parent.width
+
+                    Row {
+                        Text { width: 180; text: "W / S"; color: "#FFAA00"; font.bold: true; font.family: "Consolas" }
+                        Text { text: "Throttle (Accelerate) / Foot Brake (Reverse when stopped)"; color: "#E2E8F0"; font.family: "Consolas" }
+                    }
+                    Row {
+                        Text { width: 180; text: "A / D"; color: "#FFAA00"; font.bold: true; font.family: "Consolas" }
+                        Text { text: "Steer Left / Steer Right"; color: "#E2E8F0"; font.family: "Consolas" }
+                    }
+                    Row {
+                        Text { width: 180; text: "Spacebar"; color: "#FFAA00"; font.bold: true; font.family: "Consolas" }
+                        Text { text: "Handbrake (Drift powerslide with rear brake glow)"; color: "#E2E8F0"; font.family: "Consolas" }
+                    }
+                    Row {
+                        Text { width: 180; text: "C"; color: "#38BDF8"; font.bold: true; font.family: "Consolas" }
+                        Text { text: "Cycle Camera: Chase (3rd) -> RHD Cockpit (1st) -> Hood"; color: "#E2E8F0"; font.family: "Consolas" }
+                    }
+                    Row {
+                        Text { width: 180; text: "Right Mouse Drag"; color: "#38BDF8"; font.bold: true; font.family: "Consolas" }
+                        Text { text: "Free look around inside the RHD cockpit cabin"; color: "#E2E8F0"; font.family: "Consolas" }
+                    }
+                    Row {
+                        Text { width: 180; text: "V"; color: "#10B981"; font.bold: true; font.family: "Consolas" }
+                        Text { text: "Cycle Drive Mode: CITY (60 km/h) -> SPORT -> TURBO (240 km/h)"; color: "#E2E8F0"; font.family: "Consolas" }
+                    }
+                    Row {
+                        Text { width: 180; text: "T"; color: "#10B981"; font.bold: true; font.family: "Consolas" }
+                        Text { text: "Toggle Transmission: Automatic (D) <-> Manual (1-6)"; color: "#E2E8F0"; font.family: "Consolas" }
+                    }
+                    Row {
+                        Text { width: 180; text: "Shift / Ctrl"; color: "#10B981"; font.bold: true; font.family: "Consolas" }
+                        Text { text: "Manual Shift Up / Manual Shift Down"; color: "#E2E8F0"; font.family: "Consolas" }
+                    }
+                    Row {
+                        Text { width: 180; text: "F9"; color: "#F59E0B"; font.bold: true; font.family: "Consolas" }
+                        Text { text: "Toggle Jadavpur University Gate 3 boom barrier"; color: "#E2E8F0"; font.family: "Consolas" }
+                    }
+                    Row {
+                        Text { width: 180; text: "R"; color: "#F59E0B"; font.bold: true; font.family: "Consolas" }
+                        Text { text: "Emergency Reset car back to road at JU Gate 3"; color: "#E2E8F0"; font.family: "Consolas" }
+                    }
+                    Row {
+                        Text { width: 180; text: "F12"; color: "#A855F7"; font.bold: true; font.family: "Consolas" }
+                        Text { text: "Toggle 3D Car Viewer & Studio Inspection Turntable"; color: "#E2E8F0"; font.family: "Consolas" }
+                    }
+                    Row {
+                        Text { width: 180; text: "Esc"; color: "#EF4444"; font.bold: true; font.family: "Consolas" }
+                        Text { text: "Pause Evacuation Run / Return to Main Menu"; color: "#E2E8F0"; font.family: "Consolas" }
+                    }
+                }
+
+                Rectangle { width: parent.width; height: 1; color: "#334155" }
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 140
+                    height: 38
+                    radius: 4
+                    color: "#1E293B"
+                    border.color: "#38BDF8"
+                    Text {
+                        anchors.centerIn: parent
+                        text: "[ ESC ] CLOSE"
+                        color: "#38BDF8"
+                        font.pixelSize: 12
+                        font.bold: true
+                        font.family: "Consolas"
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.showControlsHelp = false
+                    }
+                }
             }
         }
     }

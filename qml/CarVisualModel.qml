@@ -16,6 +16,7 @@ Node {
     property real rollDeg: 0.0
     property bool isBraking: false
     property bool castsShadows: true
+    property bool headlightsOn: true
 
     // Camera Mode (0: Chase, 1: Cockpit/First-Person, 2: Hood) & Controller
     property var controller: null
@@ -474,6 +475,57 @@ Node {
                 scale: Qt.vector3d(0.0028, 0.0014, 0.0006)
                 source: "#Cube"
                 materials: [taillightMat]
+            }
+        }
+
+        // Active 3D Headlights & Taillight Illumination (Kept active in all camera modes including cockpit!)
+        Node {
+            id: dynamicVehicleLightNode
+            visible: true
+
+            // Left Headlight Spot
+            SpotLight {
+                id: leftHeadlightSpot
+                position: Qt.vector3d(-0.64, 0.62, -1.90)
+                eulerRotation: Qt.vector3d(-4.5, 2.5, 0)
+                color: "#f6faff"
+                brightness: 6.8
+                coneAngle: 42.0
+                innerConeAngle: 22.0
+                castsShadow: false
+                constantAttenuation: 1.0
+                linearAttenuation: 0.035
+                quadraticAttenuation: 0.0025
+                visible: carRoot.headlightsOn
+            }
+
+            // Right Headlight Spot
+            SpotLight {
+                id: rightHeadlightSpot
+                position: Qt.vector3d(0.64, 0.62, -1.90)
+                eulerRotation: Qt.vector3d(-4.5, -2.5, 0)
+                color: "#f6faff"
+                brightness: 6.8
+                coneAngle: 42.0
+                innerConeAngle: 22.0
+                castsShadow: false
+                constantAttenuation: 1.0
+                linearAttenuation: 0.035
+                quadraticAttenuation: 0.0025
+                visible: carRoot.headlightsOn
+            }
+
+            // Brake / Taillight Tarmac Glow
+            PointLight {
+                id: brakeLightGlow
+                position: Qt.vector3d(0, 0.55, 2.30)
+                color: "#ff2020"
+                brightness: carRoot.isBraking ? 4.2 : 0.6
+                castsShadow: false
+                constantAttenuation: 1.0
+                linearAttenuation: 0.18
+                quadraticAttenuation: 0.07
+                visible: true
             }
         }
 
