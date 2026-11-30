@@ -62,6 +62,9 @@ public:
     // Check if world point lies inside any ground-level building or water polygon
     bool isInsideBuildingOrWater(float worldX, float worldZ) const;
 
+    // True if a non-hero OSM building footprint overlaps or pinches a drivable road corridor
+    static bool isBuildingEncroachingRoad(const MapLoader *loader, int buildingIdx);
+
     // Elevation-aware static collision resolution for one vehicle substep
     void resolveVehicleStaticCollisions(RaceVehicle &v, float dt, const RaceConfig &cfg,
                                         std::vector<RaceContactEvent> &outContacts,

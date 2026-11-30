@@ -147,7 +147,7 @@ private:
                           const std::vector<int> &edgeIds,
                           std::vector<ManeuverNode> &outManeuvers) const;
 
-    RoadSnap snapToDrivableRoad(float eastM, float northM, int preferredLayer = 0) const;
+    RoadSnap snapToDrivableRoad(float eastM, float northM, int preferredLayer = 0, bool alignToGate3 = false) const;
     bool computeShortestRoute(const RoadSnap &startSnap,
                               std::vector<QPointF> &outPoly,
                               std::vector<int> &outEdges,

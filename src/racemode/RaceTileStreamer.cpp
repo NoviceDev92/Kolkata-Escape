@@ -1,4 +1,5 @@
 #include "RaceTileStreamer.h"
+#include "RaceCollisionSystem.h"
 
 #include <QJSEngine>
 #include <QMetaObject>
@@ -574,7 +575,15 @@ public:
             res.flyoverStructs = std::move(fm.structures);
         }
         if (!m_content->buildingIndices.empty()) {
-            res.buildings = GeometryBuilders::buildBuildingMesh(data, bInfos, *m_content);
+            TileContent filteredContent = *m_content;
+            filteredContent.buildingIndices.erase(
+                std::remove_if(filteredContent.buildingIndices.begin(),
+                               filteredContent.buildingIndices.end(),
+                               [&](int bi) { return RaceCollisionSystem::isBuildingEncroachingRoad(m_loader, bi); }),
+                filteredContent.buildingIndices.end());
+            if (!filteredContent.buildingIndices.empty()) {
+                res.buildings = GeometryBuilders::buildBuildingMesh(data, bInfos, filteredContent);
+            }
         }
 
         // Merge baked Kolkata infill buildings (into textured res.buildings), compound walls & dead-end barriers

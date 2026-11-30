@@ -88,7 +88,7 @@ void RaceCollisionSystem::buildIndex() {
     for (int i = 0; i < buildings.size(); ++i) {
         const bool isSupp = (i < static_cast<int>(suppressed.size())) && suppressed[i];
         if (!isSupp) {
-            m_buildingSolid[i] = true;
+            m_buildingSolid[i] = !isBuildingEncroachingRoad(m_loader, i);
         } else if (i < static_cast<int>(bInfos.size())) {
             // Re-enable hero JU campus buildings & repaired landmark cluster buildings that ARE physically rendered
             if (CampusBuilder::isHeroCampusBuilding(buildings[i], bInfos[i].centroid) ||
@@ -188,6 +188,72 @@ void RaceCollisionSystem::buildIndex() {
         if (nearGate3Approach(wx, wz)) continue;
         insertProp({wx, 0.0f, wz, 0.42f, true, false, QStringLiteral("Tree")});
     }
+}
+
+bool RaceCollisionSystem::isBuildingEncroachingRoad(const MapLoader *loader, int buildingIdx) {
+    if (!loader) return false;
+    const MapData &mapData = loader->mapData();
+    const auto &buildings = mapData.buildings();
+    if (buildingIdx < 0 || buildingIdx >= buildings.size()) return false;
+    const Building &b = buildings[buildingIdx];
+    if (b.rings.isEmpty() || b.rings[0].size() < 3) return false;
+
+    const auto &bInfos = loader->buildingInfos();
+    if (buildingIdx < static_cast<int>(bInfos.size())) {
+        if (CampusBuilder::isHeroCampusBuilding(b, bInfos[buildingIdx].centroid) ||
+            loader->landmarkAudit().isBuildingInRepairedCluster(buildingIdx)) {
+            return false;
+        }
+    }
+
+    const SpatialGrid &grid = mapData.grid();
+    const auto &edges = mapData.edges();
+    const QPolygonF &ring = b.rings[0];
+    const QRectF queryRect = b.bounds.adjusted(-9.0, -9.0, 9.0, 9.0);
+    int minCx = 0, maxCx = 0, minCy = 0, maxCy = 0;
+    grid.getCellRange(queryRect, minCx, maxCx, minCy, maxCy);
+
+    for (int cy = minCy; cy <= maxCy; ++cy) {
+        for (int cx = minCx; cx <= maxCx; ++cx) {
+            const int cellIdx = cy * grid.cols + cx;
+            for (int ri : grid.roadCells[cellIdx]) {
+                const RoadEdge &re = edges[ri];
+                const QString hw = re.highway.toLower();
+                if (hw == QLatin1String("footway") || hw == QLatin1String("path") ||
+                    hw == QLatin1String("steps") || hw == QLatin1String("cycleway") ||
+                    hw == QLatin1String("pedestrian")) {
+                    continue;
+                }
+                if (re.bridge || re.tunnel) continue;
+
+                const float clearHalfW = ElevationSystem::roadWidthForEdge(re) * 0.5f + 0.65f;
+                for (int k = 0; k + 1 < re.points.size(); ++k) {
+                    const QPointF &ra = re.points[k];
+                    const QPointF &rb = re.points[k + 1];
+                    const QRectF segBounds(std::min(ra.x(), rb.x()) - clearHalfW,
+                                           std::min(ra.y(), rb.y()) - clearHalfW,
+                                           std::abs(rb.x() - ra.x()) + 2.0 * clearHalfW,
+                                           std::abs(rb.y() - ra.y()) + 2.0 * clearHalfW);
+                    if (!b.bounds.intersects(segBounds)) continue;
+
+                    const QPointF rMid = (ra + rb) * 0.5;
+                    if (ring.containsPoint(ra, Qt::OddEvenFill) ||
+                        ring.containsPoint(rb, Qt::OddEvenFill) ||
+                        ring.containsPoint(rMid, Qt::OddEvenFill)) {
+                        return true;
+                    }
+
+                    for (int vi = 0; vi < ring.size(); ++vi) {
+                        const QPointF cp = closestPointOnSegment(ring[vi], ra, rb);
+                        if (std::hypot(ring[vi].x() - cp.x(), ring[vi].y() - cp.y()) < clearHalfW) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return false;
 }
 
 float RaceCollisionSystem::groundHeightAt(float worldX, float worldZ, float currentY,
@@ -348,10 +414,16 @@ void RaceCollisionSystem::resolveVehicleStaticCollisions(RaceVehicle &v, float d
 
     auto testSegment = [&](const QPointF &p1, const QPointF &p2, const QString &name, float restitution, float friction) {
         queries++;
+        const QPointF carCenter(v.m_x, v.m_z);
+        const QPointF segNear = closestPointOnSegment(carCenter, p1, p2);
+        if (std::hypot(carCenter.x() - segNear.x(), carCenter.y() - segNear.y()) > 8.5) {
+            return;
+        }
+
         const auto corners = getCorners();
         const QPointF disp(v.m_vx * dt, v.m_vz * dt);
 
-        // Swept corner-against-segment prevents high-speed tunneling
+        // 1. Swept corner-against-segment prevents high-speed tunneling
         for (int k = 0; k < 4; ++k) {
             QPointF hit;
             float t = 0.0f;
@@ -365,28 +437,60 @@ void RaceCollisionSystem::resolveVehicleStaticCollisions(RaceVehicle &v, float d
                     norm = -norm;
                 }
                 applyStaticImpulse(v, hit, norm, restitution, friction, cfg, name, outContacts);
+                // Keep corner outside wall before post-collision integration
+                const float dispAlongN = static_cast<float>(-(disp.x() * norm.x() + disp.y() * norm.y()));
+                const float pushBack = std::max(0.03f, (1.0f - t) * std::max(0.0f, dispAlongN));
+                v.m_x += static_cast<float>(norm.x()) * pushBack;
+                v.m_z += static_cast<float>(norm.y()) * pushBack;
                 return;
             }
         }
 
-        // Static penetration check
+        // 2. Static corner-to-segment penetration check
         for (int k = 0; k < 4; ++k) {
             const QPointF cp = closestPointOnSegment(corners[k], p1, p2);
             const float d = static_cast<float>(std::hypot(corners[k].x() - cp.x(), corners[k].y() - cp.y()));
-            if (d < 0.18f) {
+            if (d < 0.22f) {
                 QPointF norm = corners[k] - cp;
                 const float nLen = static_cast<float>(std::hypot(norm.x(), norm.y()));
                 if (nLen > 1e-4f) {
                     norm /= nLen;
                 } else {
-                    const QPointF carCenter(v.m_x, v.m_z);
                     norm = carCenter - closestPointOnSegment(carCenter, p1, p2);
                     const float cLen = static_cast<float>(std::hypot(norm.x(), norm.y()));
                     if (cLen > 1e-4f) norm /= cLen;
                     else norm = QPointF(0.0, 1.0);
                 }
                 applyStaticImpulse(v, cp, norm, restitution * 0.75f, friction, cfg, name, outContacts);
-                const float push = (0.18f - d);
+                const float push = (0.22f - d);
+                v.m_x += static_cast<float>(norm.x()) * push;
+                v.m_z += static_cast<float>(norm.y()) * push;
+                return;
+            }
+        }
+
+        // 3. Building vertex against car OBB edges (catches corners poking into side/bumper between car corners)
+        const QPointF verts[2] = {p1, p2};
+        for (const QPointF &vp : verts) {
+            const float relX = static_cast<float>(vp.x() - v.m_x);
+            const float relZ = static_cast<float>(vp.y() - v.m_z);
+            const float localLong = relX * fwdX + relZ * fwdZ;
+            const float localLat  = relX * rgtX + relZ * rgtZ;
+            if (std::abs(localLong) < halfL + 0.14f && std::abs(localLat) < halfW + 0.14f) {
+                const float penLong = (halfL + 0.14f) - std::abs(localLong);
+                const float penLat  = (halfW + 0.14f) - std::abs(localLat);
+                QPointF norm;
+                float push = 0.0f;
+                if (penLat < penLong) {
+                    const float s = (localLat >= 0.0f) ? -1.0f : 1.0f;
+                    norm = QPointF(s * rgtX, s * rgtZ);
+                    push = penLat;
+                } else {
+                    const float s = (localLong >= 0.0f) ? -1.0f : 1.0f;
+                    norm = QPointF(s * fwdX, s * fwdZ);
+                    push = penLong;
+                }
+                applyStaticImpulse(v, vp, norm, restitution * 0.75f, friction, cfg, name, outContacts);
                 v.m_x += static_cast<float>(norm.x()) * push;
                 v.m_z += static_cast<float>(norm.y()) * push;
                 return;
@@ -433,9 +537,34 @@ void RaceCollisionSystem::resolveVehicleStaticCollisions(RaceVehicle &v, float d
                     for (int i = 0; i < pts; ++i) {
                         const QPointF p1(outer[i].x(), -outer[i].y());
                         const QPointF p2(outer[(i + 1) % pts].x(), -outer[(i + 1) % pts].y());
-                        if (std::hypot(v.m_x - p1.x(), v.m_z - p1.y()) < 24.0 ||
-                            std::hypot(v.m_x - p2.x(), v.m_z - p2.y()) < 24.0) {
-                            testSegment(p1, p2, bName, cfg.wallRestitution(), cfg.wallFriction());
+                        testSegment(p1, p2, bName, cfg.wallRestitution(), cfg.wallFriction());
+                    }
+
+                    // Anti-stuck containment push-out: if car center or any corner penetrated inside building, push outward
+                    const QPointF mapCenter(v.m_x, -v.m_z);
+                    if (b.bounds.contains(mapCenter) && outer.containsPoint(mapCenter, Qt::OddEvenFill)) {
+                        QPointF bestEdgePt = mapCenter;
+                        double bestDistSq = 1e18;
+                        for (int i = 0; i < pts; ++i) {
+                            const QPointF p1(outer[i].x(), -outer[i].y());
+                            const QPointF p2(outer[(i + 1) % pts].x(), -outer[(i + 1) % pts].y());
+                            const QPointF cp = closestPointOnSegment(QPointF(v.m_x, v.m_z), p1, p2);
+                            const double dSq = (cp.x() - v.m_x) * (cp.x() - v.m_x) + (cp.y() - v.m_z) * (cp.y() - v.m_z);
+                            if (dSq < bestDistSq) {
+                                bestDistSq = dSq;
+                                bestEdgePt = cp;
+                            }
+                        }
+                        QPointF outN(bestEdgePt.x() - v.m_x, bestEdgePt.y() - v.m_z);
+                        const float nLen = static_cast<float>(std::hypot(outN.x(), outN.y()));
+                        if (nLen > 1e-4f) outN /= nLen;
+                        else outN = QPointF(0.0, 1.0);
+                        v.m_x = static_cast<float>(bestEdgePt.x() + outN.x() * (halfW + 0.30f));
+                        v.m_z = static_cast<float>(bestEdgePt.y() + outN.y() * (halfW + 0.30f));
+                        const float vn = static_cast<float>(v.m_vx * outN.x() + v.m_vz * outN.y());
+                        if (vn < 0.0f) {
+                            v.m_vx -= vn * static_cast<float>(outN.x());
+                            v.m_vz -= vn * static_cast<float>(outN.y());
                         }
                     }
                 }
@@ -451,10 +580,7 @@ void RaceCollisionSystem::resolveVehicleStaticCollisions(RaceVehicle &v, float d
                     for (int i = 0; i < pts; ++i) {
                         const QPointF p1(outer[i].x(), -outer[i].y());
                         const QPointF p2(outer[(i + 1) % pts].x(), -outer[(i + 1) % pts].y());
-                        if (std::hypot(v.m_x - p1.x(), v.m_z - p1.y()) < 24.0 ||
-                            std::hypot(v.m_x - p2.x(), v.m_z - p2.y()) < 24.0) {
-                            testSegment(p1, p2, wName, 0.15f, 0.30f);
-                        }
+                        testSegment(p1, p2, wName, 0.15f, 0.30f);
                     }
                 }
             }

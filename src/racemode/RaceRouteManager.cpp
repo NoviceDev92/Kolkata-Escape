@@ -214,7 +214,7 @@ void RaceRouteManager::buildRoadGraph() {
     }
 }
 
-RaceRouteManager::RoadSnap RaceRouteManager::snapToDrivableRoad(float eastM, float northM, int preferredLayer) const {
+RaceRouteManager::RoadSnap RaceRouteManager::snapToDrivableRoad(float eastM, float northM, int preferredLayer, bool alignToGate3) const {
     RoadSnap best;
     if (!m_loader) return best;
 
@@ -263,7 +263,22 @@ RaceRouteManager::RoadSnap RaceRouteManager::snapToDrivableRoad(float eastM, flo
 
         const bool edgeElev = m_edgeElev[i];
         const float layerPenalty = (preferredLayer == 0 && edgeElev) ? 6000.0f : 0.0f;
-        const float score = bestSegSq + layerPenalty;
+        float startBiasPenalty = 0.0f;
+        if (alignToGate3) {
+            const float gx = m_destMapEast - eastM;
+            const float gy = m_destMapNorth - northM;
+            const float gLen = std::hypot(gx, gy);
+            if (gLen > 1.0f && e.oneway) {
+                const float dot = static_cast<float>((bestTan.x() * gx + bestTan.y() * gy) / gLen);
+                if (dot < -0.25f) {
+                    startBiasPenalty += 400.0f; // Prefer carriageway heading toward Gate 3 over opposite one-way lane
+                }
+            }
+            if (ElevationSystem::roadWidthForEdge(e) < 4.5f) {
+                startBiasPenalty += 64.0f; // Prefer normal streets over narrow alleys
+            }
+        }
+        const float score = bestSegSq + layerPenalty + startBiasPenalty;
         if (score < bestScore) {
             bestScore = score;
             best.edgeIndex = i;
@@ -388,12 +403,41 @@ bool RaceRouteManager::computeShortestRoute(const RoadSnap &s1,
                     const RoadEdge &re = edges[eidx];
                     const bool fwd = revFwd[i];
                     if (i == 0) {
-                        const QPointF endPt = m_nodePos[fwd ? s1.nodeV : s1.nodeU];
-                        const float segD = static_cast<float>(std::hypot(endPt.x() - s1.snappedPt.x(),
-                                                                         endPt.y() - s1.snappedPt.y()));
-                        if (segD > 0.3f) {
-                            outPoly.push_back(endPt);
-                            totalLen += segD;
+                        const auto &pts = re.points;
+                        // Find which segment of re.points contains s1.snappedPt, then walk toward endPt
+                        int bestSeg = 0;
+                        float bestD2 = std::numeric_limits<float>::max();
+                        for (int k = 0; k + 1 < pts.size(); ++k) {
+                            float tTmp = 0.0f;
+                            QPointF pTmp;
+                            const float d2 = pointToSegDistSq(static_cast<float>(s1.snappedPt.x()),
+                                                              static_cast<float>(s1.snappedPt.y()),
+                                                              static_cast<float>(pts[k].x()), static_cast<float>(pts[k].y()),
+                                                              static_cast<float>(pts[k + 1].x()), static_cast<float>(pts[k + 1].y()),
+                                                              tTmp, pTmp);
+                            if (d2 < bestD2) {
+                                bestD2 = d2;
+                                bestSeg = k;
+                            }
+                        }
+                        if (fwd) {
+                            for (int k = bestSeg + 1; k < pts.size(); ++k) {
+                                const float segD = static_cast<float>(std::hypot(pts[k].x() - outPoly.back().x(),
+                                                                                 pts[k].y() - outPoly.back().y()));
+                                if (segD > 0.25f) {
+                                    outPoly.push_back(pts[k]);
+                                    totalLen += segD;
+                                }
+                            }
+                        } else {
+                            for (int k = bestSeg; k >= 0; --k) {
+                                const float segD = static_cast<float>(std::hypot(pts[k].x() - outPoly.back().x(),
+                                                                                 pts[k].y() - outPoly.back().y()));
+                                if (segD > 0.25f) {
+                                    outPoly.push_back(pts[k]);
+                                    totalLen += segD;
+                                }
+                            }
                         }
                     } else if (i + 1 == revEdges.size()) {
                         const QPointF &lastPt = outPoly.back();
@@ -512,10 +556,15 @@ bool RaceRouteManager::computeDualSpawns(const RoadSnap &snap,
     // Determine initial heading pointing along the route toward Gate 3
     QPointF dirMap(snap.tangentDir);
     if (routePoly.size() >= 2) {
-        const QPointF d = routePoly[1] - routePoly[0];
-        const double l = std::hypot(d.x(), d.y());
-        if (l > 0.2) {
-            dirMap = QPointF(d.x() / l, d.y() / l);
+        for (size_t k = 1; k < routePoly.size(); ++k) {
+            const QPointF d = routePoly[k] - routePoly[0];
+            const double l = std::hypot(d.x(), d.y());
+            if (l >= 2.5 || k + 1 == routePoly.size()) {
+                if (l > 0.2) {
+                    dirMap = QPointF(d.x() / l, d.y() / l);
+                    break;
+                }
+            }
         }
     }
 
@@ -629,7 +678,7 @@ bool RaceRouteManager::selectStartPin(float eastM, float northM, const RaceColli
         return false;
     }
 
-    const RoadSnap snap = snapToDrivableRoad(eastM, northM, 0);
+    const RoadSnap snap = snapToDrivableRoad(eastM, northM, 0, true);
     if (snap.edgeIndex < 0) {
         m_startStatusText = QStringLiteral("No suitable road near this location. Click closer to a street.");
         emit routeChanged();
