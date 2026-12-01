@@ -392,33 +392,32 @@ void RaceManager::tick(float dt) {
         const bool handbrake = in0.handbrake || in1.handbrake;
         const bool isSkid = handbrake || (braking && maxSpd > 35.0f) || m_p1->isDrifting() || m_p2->isDrifting();
         AudioManager::instance()->updateCustomEngineAudio(clampedDt, maxRpm, maxSpd, maxThrottle, braking, isSkid, false);
-        if (m_state == StateRacing) {
-            AudioManager::instance()->updateAmbientSoundscape(clampedDt);
-        }
     }
 
     if (!contacts.empty()) {
         float maxRel = 0.0f;
         bool hadLamp = false;
+        bool hadWall = false;
         for (const auto &c : contacts) {
             maxRel = std::max(maxRel, c.relSpeedKmh);
             if (c.isLampPost) {
                 m_envProps->hitLampPost(c.x, c.z, c.relSpeedKmh, -c.normalX, -c.normalZ);
                 hadLamp = true;
+            } else if (c.isWall) {
+                hadWall = true;
             }
         }
         if (hadLamp && AudioManager::instance()) {
             AudioManager::instance()->playSound(QStringLiteral("crash_lamppost"), std::clamp(maxRel / 90.0f, 0.2f, 1.0f));
         } else if (maxRel > 18.0f) {
-            m_audio->playCollisionHit(std::clamp(maxRel / 110.0f, 0.1f, 1.0f));
-            if (AudioManager::instance()) {
-                AudioManager::instance()->playSound(QStringLiteral("car_horn"), std::clamp(maxRel / 90.0f, 0.40f, 1.0f));
+            const float intensity = std::clamp(maxRel / 110.0f, 0.15f, 1.0f);
+            if (hadWall && AudioManager::instance()) {
+                AudioManager::instance()->playSound(QStringLiteral("crash_building"), intensity);
+            } else {
+                m_audio->playCollisionHit(intensity);
             }
         } else if (maxRel > 6.0f && AudioManager::instance()) {
-            AudioManager::instance()->playSound(QStringLiteral("crash_scrape"), std::clamp(maxRel / 25.0f, 0.1f, 0.5f));
-            if (maxRel > 12.0f && AudioManager::instance()) {
-                AudioManager::instance()->playSound(QStringLiteral("car_horn"), 0.45f);
-            }
+            AudioManager::instance()->onAudioEventRequested(QStringLiteral("crash_scrape"), std::clamp(maxRel / 25.0f, 0.1f, 0.5f));
         }
     }
 

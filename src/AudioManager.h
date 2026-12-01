@@ -6,7 +6,9 @@
 #include <QUrl>
 #include <QVector>
 
+class QAudioSink;
 class QSoundEffect;
+class CarSynthDevice;
 class VehicleController;
 class GameManager;
 class CheckpointSystem;
@@ -116,6 +118,8 @@ private:
     QSoundEffect *m_engineHigh = nullptr;
     QSoundEffect *m_skidPlayer = nullptr;
     QSoundEffect *m_hornPlayer = nullptr;
+    QAudioSink *m_carSynthSink = nullptr;
+    CarSynthDevice *m_carSynthDevice = nullptr;
 
     bool m_vehicleAudioStarted = false;
     int m_lastGear = 1;

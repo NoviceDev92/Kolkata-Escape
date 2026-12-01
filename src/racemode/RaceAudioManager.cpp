@@ -59,6 +59,9 @@ void RaceAudioManager::stopAll() {
         m_impl->sfxSink->stop();
     }
 #endif
+    if (AudioManager::instance()) {
+        AudioManager::instance()->stopVehicleAudio();
+    }
 }
 
 void RaceAudioManager::playTone(float freqHz, int durationMs, float amplitude) {

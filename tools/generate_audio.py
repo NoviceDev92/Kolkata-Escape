@@ -378,17 +378,22 @@ def make_engine_stall():
 # 4. Collisions & Impacts
 # ==============================================================================
 def make_crash_building():
-    # Heavy masonry/concrete smash: low-end sub thud + crunching rubble
-    duration = 0.75
+    # Heavy masonry/concrete + car chassis smash: punchy transient, sub thud, mid crunch, debris tail
+    duration = 0.78
     n = int(SAMPLE_RATE * duration)
     noise = generate_white_noise(n)
-    filtered_noise = lowpass_filter(noise, 900.0)
+    low_rubble = lowpass_filter(noise, 750.0)
+    mid_crunch = lowpass_filter(highpass_filter(noise, 450.0), 2600.0)
     samples = []
     for i in range(n):
         t = i / SAMPLE_RATE
-        sub = math.sin(TWO_PI * (75.0 * math.exp(-t * 12.0)) * t) * math.exp(-t * 7.0) * 0.7
-        rubble = filtered_noise[i] * math.exp(-t * 5.0) * 0.5
-        samples.append(sub + rubble)
+        snap = math.tanh((noise[i] * 1.4 + math.sin(TWO_PI * 240.0 * t)) * 2.0) * math.exp(-t * 65.0) * 0.75
+        sub = math.sin(TWO_PI * (92.0 * math.exp(-t * 14.0) + 28.0) * t) * math.exp(-t * 6.8) * 0.80
+        crunch = mid_crunch[i] * math.exp(-t * 9.0) * 0.70
+        rubble = low_rubble[i] * math.exp(-t * 4.5) * 0.55
+        rattle = math.sin(TWO_PI * 195.0 * t) * math.exp(-max(0.0, t - 0.04) * 14.0) * 0.22
+        val = math.tanh((snap + sub + crunch + rubble + rattle) * 1.1) * 0.90
+        samples.append(val)
     return samples
 
 def make_crash_tree():
@@ -424,31 +429,37 @@ def make_crash_lamppost():
     return samples
 
 def make_crash_traffic():
-    # Car-on-car metal crunch & sheet metal crumple
+    # Car-on-car metal crunch, bumper snap, sheet metal crumple & panel ring
     duration = 0.80
     n = int(SAMPLE_RATE * duration)
     noise = generate_white_noise(n)
-    bp = lowpass_filter(highpass_filter(noise, 300.0), 3200.0)
+    bp = lowpass_filter(highpass_filter(noise, 320.0), 3400.0)
+    hi = highpass_filter(noise, 2400.0)
     samples = []
     for i in range(n):
         t = i / SAMPLE_RATE
-        thud = math.sin(TWO_PI * (90.0 * math.exp(-t * 10.0)) * t) * math.exp(-t * 6.0) * 0.6
-        crunch = bp[i] * math.exp(-t * 4.5) * 0.6
-        samples.append(thud + crunch)
+        snap = noise[i] * math.exp(-t * 55.0) * 0.70
+        thud = math.sin(TWO_PI * (105.0 * math.exp(-t * 13.0) + 32.0) * t) * math.exp(-t * 6.5) * 0.72
+        crunch = bp[i] * math.exp(-t * 5.2) * 0.70
+        metal = (math.sin(TWO_PI * 340.0 * t) * 0.35 + math.sin(TWO_PI * 590.0 * t) * 0.22) * math.exp(-t * 16.0)
+        debris = hi[i] * math.exp(-t * 11.0) * 0.32
+        samples.append(math.tanh((snap + thud + crunch + metal + debris) * 1.1) * 0.90)
     return samples
 
 def make_crash_scrape():
-    # Metallic scraping against concrete wall
-    duration = 0.60
+    # Gritty metallic scraping against concrete wall (band-limited friction + chatter)
+    duration = 0.42
     n = int(SAMPLE_RATE * duration)
     noise = generate_white_noise(n)
-    hp = highpass_filter(noise, 1200.0)
+    bp1 = lowpass_filter(highpass_filter(noise, 700.0), 2800.0)
+    bp2 = lowpass_filter(highpass_filter(noise, 2400.0), 5200.0)
     samples = []
     for i in range(n):
         t = i / SAMPLE_RATE
-        screech = math.sin(TWO_PI * (1600.0 + 300.0 * math.sin(TWO_PI * 30.0 * t)) * t) * 0.25
-        val = (hp[i] * 0.5 + screech) * math.exp(-t * 3.5) * 0.7
-        samples.append(val)
+        env = min(1.0, t / 0.015) * math.exp(-t * 4.2)
+        chatter = 0.65 + 0.35 * math.sin(TWO_PI * 38.0 * t)
+        val = (bp1[i] * 0.75 + bp2[i] * 0.45) * chatter * env * 0.80
+        samples.append(math.tanh(val))
     return samples
 
 def make_crash_landing():

@@ -10,15 +10,154 @@
 #include "IncidentPlayer.h"
 #include "DialogueSystem.h"
 
+#include <QAudioDevice>
+#include <QAudioFormat>
+#include <QAudioSink>
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
 #include <QFileInfo>
+#include <QIODevice>
 #include <QMediaDevices>
-#include <QAudioDevice>
 #include <QSoundEffect>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+
+class CarSynthDevice : public QIODevice {
+public:
+    explicit CarSynthDevice(int sampleRate, QObject *parent = nullptr)
+        : QIODevice(parent), m_sampleRate(std::max(11025, sampleRate)) {
+        open(QIODevice::ReadOnly);
+    }
+
+    void setParams(float rpm, float speedKmh, float throttle, bool isBraking, bool isSkid, float masterVol) {
+        m_targetRpm.store(std::clamp(rpm, 750.0f, 7600.0f), std::memory_order_relaxed);
+        m_targetSpeedKmh.store(std::max(0.0f, speedKmh), std::memory_order_relaxed);
+        m_targetThrottle.store(std::clamp(throttle, 0.0f, 1.0f), std::memory_order_relaxed);
+        m_isBraking.store(isBraking, std::memory_order_relaxed);
+        m_isSkid.store(isSkid, std::memory_order_relaxed);
+        m_masterVol.store(std::clamp(masterVol, 0.0f, 1.0f), std::memory_order_relaxed);
+    }
+
+    qint64 readData(char *data, qint64 maxlen) override {
+        const qint64 frameCount = maxlen / static_cast<qint64>(sizeof(qint16));
+        qint16 *out = reinterpret_cast<qint16 *>(data);
+        const float sr = static_cast<float>(m_sampleRate);
+        constexpr float kTwoPi = 6.28318530718f;
+
+        const float tgtRpm = m_targetRpm.load(std::memory_order_relaxed);
+        const float tgtSpd = m_targetSpeedKmh.load(std::memory_order_relaxed);
+        const float tgtThr = m_targetThrottle.load(std::memory_order_relaxed);
+        const bool braking = m_isBraking.load(std::memory_order_relaxed);
+        const bool skid = m_isSkid.load(std::memory_order_relaxed);
+        const float master = m_masterVol.load(std::memory_order_relaxed);
+
+        const float tgtBrakeGain = (braking && tgtSpd > 3.5f)
+                                       ? std::clamp((tgtSpd - 3.5f) / 42.0f, 0.15f, 1.0f)
+                                       : 0.0f;
+        const float tgtSkidGain = (skid && tgtSpd > 10.0f)
+                                      ? std::clamp((tgtSpd - 10.0f) / 65.0f, 0.25f, 1.0f)
+                                      : 0.0f;
+
+        for (qint64 i = 0; i < frameCount; ++i) {
+            m_rpm += (tgtRpm - m_rpm) * 0.0025f;
+            m_throttle += (tgtThr - m_throttle) * 0.0030f;
+            m_brakeGain += (tgtBrakeGain - m_brakeGain) * 0.0045f;
+            m_skidGain += (tgtSkidGain - m_skidGain) * 0.0050f;
+
+            // 1. 4-cylinder 4-stroke engine firing frequency + warm saturated harmonics
+            const float f0 = (m_rpm / 60.0f) * 2.0f;
+            m_phase += f0 / sr;
+            if (m_phase >= 1.0f) m_phase -= 1.0f;
+
+            const float p = m_phase * kTwoPi;
+            float eng = std::sin(p) * 0.55f
+                      + std::sin(2.0f * p) * (0.42f + 0.16f * m_throttle)
+                      + std::sin(3.0f * p) * (0.24f + 0.18f * m_throttle)
+                      + std::sin(4.0f * p) * (0.14f + 0.16f * m_throttle)
+                      + std::sin(6.0f * p) * (0.06f + 0.10f * m_throttle);
+
+            // White noise PRNG (xorshift32) for intake roar, exhaust grit, and brake friction
+            m_rng ^= (m_rng << 13);
+            m_rng ^= (m_rng >> 17);
+            m_rng ^= (m_rng << 5);
+            const float white = (static_cast<float>(m_rng & 0xFFFFu) / 32768.0f) - 1.0f;
+
+            // Exhaust / intake rasp only when throttle is applied (zero white-noise static at idle)
+            const float intakePulse = 0.5f + 0.5f * std::sin(p);
+            const float rasp = white * (0.18f * m_throttle) * intakePulse;
+
+            // Soft saturation + dynamic lowpass smoothing (opens up with RPM & throttle)
+            const float rawEng = std::tanh((eng + rasp) * (1.20f + 0.90f * m_throttle));
+            const float lpAlpha = std::clamp((140.0f + m_rpm * 0.30f + m_throttle * 850.0f) / sr, 0.02f, 0.55f);
+            m_engLp += (rawEng - m_engLp) * lpAlpha;
+
+            const float rpmNorm = std::clamp((m_rpm - 800.0f) / 5800.0f, 0.0f, 1.0f);
+            const float engVol = (0.10f + 0.30f * rpmNorm + 0.25f * m_throttle);
+            float mix = m_engLp * engVol;
+
+            // 2. Hydraulic brake pad friction + rotor shudder (audible even below skid threshold)
+            if (m_brakeGain > 0.002f) {
+                m_brakeLp += (white - m_brakeLp) * 0.22f;
+                const float padNoise = white - m_brakeLp; // high-passed friction hiss
+                m_brakeBp += (padNoise - m_brakeBp) * 0.16f;
+                m_rotorPhase += 118.0f / sr;
+                if (m_rotorPhase >= 1.0f) m_rotorPhase -= 1.0f;
+                const float rotor = std::sin(m_rotorPhase * kTwoPi) * 0.18f;
+                mix += (m_brakeBp * 1.35f + rotor) * m_brakeGain * 0.36f;
+            }
+
+            // 3. Hard-brake / drift dual-band resonant rubber tire squeal
+            if (m_skidGain > 0.002f) {
+                m_skidVibPhase += 19.0f / sr;
+                if (m_skidVibPhase >= 1.0f) m_skidVibPhase -= 1.0f;
+                const float vib = 1.0f + 0.028f * std::sin(m_skidVibPhase * kTwoPi);
+
+                m_skidPhase1 += (1090.0f * vib) / sr;
+                if (m_skidPhase1 >= 1.0f) m_skidPhase1 -= 1.0f;
+                m_skidPhase2 += (2160.0f * vib) / sr;
+                if (m_skidPhase2 >= 1.0f) m_skidPhase2 -= 1.0f;
+
+                const float squeal = std::sin(m_skidPhase1 * kTwoPi) * 0.42f
+                                   + std::sin(m_skidPhase2 * kTwoPi) * 0.22f
+                                   + white * 0.28f;
+                mix += squeal * m_skidGain * 0.34f;
+            }
+
+            const float outSample = std::tanh(mix * master * 1.15f) * 26000.0f;
+            out[i] = static_cast<qint16>(std::clamp(outSample, -32767.0f, 32767.0f));
+        }
+        return frameCount * static_cast<qint64>(sizeof(qint16));
+    }
+
+    qint64 writeData(const char *, qint64) override { return 0; }
+    bool isSequential() const override { return true; }
+    qint64 bytesAvailable() const override { return 16384 + QIODevice::bytesAvailable(); }
+
+private:
+    int m_sampleRate = 44100;
+    std::atomic<float> m_targetRpm{850.0f};
+    std::atomic<float> m_targetSpeedKmh{0.0f};
+    std::atomic<float> m_targetThrottle{0.0f};
+    std::atomic<bool> m_isBraking{false};
+    std::atomic<bool> m_isSkid{false};
+    std::atomic<float> m_masterVol{0.0f};
+
+    float m_rpm = 850.0f;
+    float m_throttle = 0.0f;
+    float m_brakeGain = 0.0f;
+    float m_skidGain = 0.0f;
+    float m_phase = 0.0f;
+    float m_engLp = 0.0f;
+    float m_brakeLp = 0.0f;
+    float m_brakeBp = 0.0f;
+    float m_rotorPhase = 0.0f;
+    float m_skidPhase1 = 0.0f;
+    float m_skidPhase2 = 0.0f;
+    float m_skidVibPhase = 0.0f;
+    quint32 m_rng = 0x13579BDFu;
+};
 
 AudioManager *AudioManager::s_instance = nullptr;
 
@@ -67,6 +206,22 @@ AudioManager::AudioManager(QObject *parent)
     m_hornPlayer = new QSoundEffect(this);
     m_hornPlayer->setLoopCount(QSoundEffect::Infinite);
     m_hornPlayer->setSource(resolveAudioUrl(QStringLiteral("car_horn")));
+
+    if (!dev.isNull()) {
+        QAudioFormat fmt;
+        fmt.setSampleRate(44100);
+        fmt.setChannelCount(1);
+        fmt.setSampleFormat(QAudioFormat::Int16);
+        if (!dev.isFormatSupported(fmt)) {
+            fmt.setSampleRate(22050);
+        }
+        if (dev.isFormatSupported(fmt)) {
+            m_carSynthDevice = new CarSynthDevice(fmt.sampleRate(), this);
+            m_carSynthSink = new QAudioSink(dev, fmt, this);
+            m_carSynthSink->setBufferSize(16384);
+            m_carSynthSink->setVolume(0.95);
+        }
+    }
 
     preloadSounds();
 }
@@ -425,6 +580,14 @@ void AudioManager::stopMusic() {
 }
 
 void AudioManager::playAmbience(const QString &ambienceName, bool loop) {
+    // Only allow ambience during intro/cutscene; never during Story/Explore gameplay
+    if (m_gameMgr) {
+        const int st = m_gameMgr->state();
+        if (st == GameManager::Playing || st == GameManager::ExploreMap || st == GameManager::MainMenu) {
+            stopAmbience();
+            return;
+        }
+    }
     if (m_currentAmbienceName == ambienceName && m_ambiencePlayer && m_ambiencePlayer->isPlaying()) {
         return;
     }
@@ -452,7 +615,7 @@ void AudioManager::onGameStateChanged() {
     const int state = m_gameMgr->state();
     switch (state) {
     case GameManager::MainMenu:
-        playMusic(QStringLiteral("music_menu"));
+        stopMusic();
         stopAmbience();
         stopVehicleAudio();
         break;
@@ -465,16 +628,9 @@ void AudioManager::onGameStateChanged() {
 
     case GameManager::ExploreMap:
     case GameManager::Playing:
-        if (m_currentMusicName == QStringLiteral("music_gameplay") && m_musicPlayer && m_musicPlayer->isPlaying()) {
-            m_musicPlayer->setVolume(effectiveMusicVol());
-        } else {
-            playMusic(QStringLiteral("music_gameplay"));
-        }
-        if (m_currentAmbienceName == QStringLiteral("ambient_city") && m_ambiencePlayer && m_ambiencePlayer->isPlaying()) {
-            m_ambiencePlayer->setVolume(effectiveSfxVol() * 0.55f);
-        } else {
-            playAmbience(QStringLiteral("ambient_city"));
-        }
+        // No background music or post-intro ambient drone during gameplay
+        stopMusic();
+        stopAmbience();
         break;
 
     case GameManager::Paused:
@@ -518,6 +674,10 @@ void AudioManager::onGameStateChanged() {
 }
 
 void AudioManager::onAudioEventRequested(const QString &eventName, float intensity) {
+    if (eventName == QLatin1String("crash_scrape")) {
+        if (m_scrapeCooldown > 0.0f) return;
+        m_scrapeCooldown = 0.14f;
+    }
     playSound(eventName, intensity);
 }
 
@@ -567,50 +727,8 @@ void AudioManager::updateVehicleAudio(float dt) {
 }
 
 void AudioManager::updateAmbientSoundscape(float dt) {
-    if (m_muted || m_sfxVolume <= 0 || m_masterVolume <= 0 || !m_gameMgr) return;
-    const int st = m_gameMgr->state();
-    if (st != GameManager::Playing && st != GameManager::ExploreMap) return;
-
-    m_ambientSoundTimer += dt;
-    if (m_ambientSoundTimer >= m_nextAmbientInterval) {
-        m_ambientSoundTimer = 0.0f;
-        m_nextAmbientInterval = 13.0f + static_cast<float>(rand() % 160) * 0.1f; // 13 to 29 seconds
-
-        const bool isStory = m_gameMgr->storyActive();
-        const int invasionIntensity = m_invasionDirector ? m_invasionDirector->intensity() : 0;
-
-        if (isStory && invasionIntensity >= 2) {
-            // Intense invasion ambience: distant explosions, sirens, tremors
-            int r = rand() % 3;
-            if (r == 0) {
-                playSound(QStringLiteral("sfx_distant_explosion"), 0.35f);
-            } else if (r == 1) {
-                playSound(QStringLiteral("sfx_siren"), 0.30f);
-            } else {
-                playSound(QStringLiteral("tremor"), 0.30f);
-            }
-        } else if (isStory) {
-            // Early story: distant siren, distant car horn, tremor
-            int r = rand() % 3;
-            if (r == 0) {
-                playSound(QStringLiteral("sfx_siren"), 0.25f);
-            } else if (r == 1) {
-                playSound(QStringLiteral("car_horn"), 0.20f);
-            } else {
-                playSound(QStringLiteral("birds"), 0.30f);
-            }
-        } else {
-            // ExploreMap / peaceful: birds chirping, distant car horn, crossing bell
-            int r = rand() % 3;
-            if (r == 0) {
-                playSound(QStringLiteral("birds"), 0.35f);
-            } else if (r == 1) {
-                playSound(QStringLiteral("car_horn"), 0.18f);
-            } else {
-                playSound(QStringLiteral("sfx_crossing_bell"), 0.22f);
-            }
-        }
-    }
+    Q_UNUSED(dt);
+    // Disabled per design: no background ambient triggers during Story/Race driving
 }
 
 void AudioManager::updateCustomEngineAudio(float dt, float rpm, float speedKmh, float throttle, bool isBraking, bool isSkid, bool horn) {
@@ -623,49 +741,55 @@ void AudioManager::updateCustomEngineAudio(float dt, float rpm, float speedKmh, 
 }
 
 void AudioManager::updateEngineLayers(float rpm, float speedKmh, float throttle, bool isBraking, bool isSkid, bool isHorn) {
-    Q_UNUSED(isBraking);
     if (m_muted || m_sfxVolume <= 0 || m_masterVolume <= 0) {
         stopVehicleAudio();
         return;
     }
 
-    if (!m_vehicleAudioStarted) {
-        m_engineIdle->play();
-        m_engineLow->play();
-        m_engineMid->play();
-        m_engineHigh->play();
-        m_vehicleAudioStarted = true;
-    }
+    const float masterSfx = effectiveSfxVol() * 0.72f;
 
-    float wIdle = 0.0f, wLow = 0.0f, wMid = 0.0f, wHigh = 0.0f;
-
-    if (rpm < 1800.0f) {
-        wIdle = std::clamp((1800.0f - rpm) / 900.0f, 0.0f, 1.0f);
-        wLow = 1.0f - wIdle;
-    } else if (rpm < 3600.0f) {
-        wLow = std::clamp((3600.0f - rpm) / 1800.0f, 0.0f, 1.0f);
-        wMid = 1.0f - wLow;
-    } else if (rpm < 5600.0f) {
-        wMid = std::clamp((5600.0f - rpm) / 2000.0f, 0.0f, 1.0f);
-        wHigh = 1.0f - wMid;
+    if (m_carSynthSink && m_carSynthDevice) {
+        m_carSynthDevice->setParams(rpm, speedKmh, throttle, isBraking, isSkid, masterSfx);
+        if (!m_vehicleAudioStarted) {
+            m_carSynthSink->start(m_carSynthDevice);
+            m_vehicleAudioStarted = true;
+        }
     } else {
-        wHigh = 1.0f;
-    }
+        if (!m_vehicleAudioStarted) {
+            m_engineIdle->play();
+            m_engineLow->play();
+            m_engineMid->play();
+            m_engineHigh->play();
+            m_vehicleAudioStarted = true;
+        }
 
-    const float masterSfx = effectiveSfxVol() * 0.65f;
-    const float loadFactor = 0.70f + 0.30f * std::clamp(throttle, 0.0f, 1.0f);
+        float wIdle = 0.0f, wLow = 0.0f, wMid = 0.0f, wHigh = 0.0f;
+        if (rpm < 1800.0f) {
+            wIdle = std::clamp((1800.0f - rpm) / 900.0f, 0.0f, 1.0f);
+            wLow = 1.0f - wIdle;
+        } else if (rpm < 3600.0f) {
+            wLow = std::clamp((3600.0f - rpm) / 1800.0f, 0.0f, 1.0f);
+            wMid = 1.0f - wLow;
+        } else if (rpm < 5600.0f) {
+            wMid = std::clamp((5600.0f - rpm) / 2000.0f, 0.0f, 1.0f);
+            wHigh = 1.0f - wMid;
+        } else {
+            wHigh = 1.0f;
+        }
 
-    m_engineIdle->setVolume(wIdle * masterSfx * 0.75f);
-    m_engineLow->setVolume(wLow * masterSfx * loadFactor);
-    m_engineMid->setVolume(wMid * masterSfx * loadFactor);
-    m_engineHigh->setVolume(wHigh * masterSfx * loadFactor);
+        const float loadFactor = 0.70f + 0.30f * std::clamp(throttle, 0.0f, 1.0f);
+        m_engineIdle->setVolume(wIdle * masterSfx * 0.75f);
+        m_engineLow->setVolume(wLow * masterSfx * loadFactor);
+        m_engineMid->setVolume(wMid * masterSfx * loadFactor);
+        m_engineHigh->setVolume(wHigh * masterSfx * loadFactor);
 
-    if (isSkid) {
-        const float skidVol = std::clamp(speedKmh / 80.0f, 0.25f, 0.85f) * masterSfx;
-        m_skidPlayer->setVolume(skidVol);
-        if (!m_skidPlayer->isPlaying()) m_skidPlayer->play();
-    } else {
-        if (m_skidPlayer->isPlaying()) m_skidPlayer->stop();
+        if (isSkid || (isBraking && speedKmh > 10.0f)) {
+            const float skidVol = std::clamp(speedKmh / 80.0f, 0.25f, 0.85f) * masterSfx;
+            m_skidPlayer->setVolume(skidVol);
+            if (!m_skidPlayer->isPlaying()) m_skidPlayer->play();
+        } else {
+            if (m_skidPlayer->isPlaying()) m_skidPlayer->stop();
+        }
     }
 
     if (isHorn) {
@@ -677,6 +801,7 @@ void AudioManager::updateEngineLayers(float rpm, float speedKmh, float throttle,
 }
 
 void AudioManager::stopVehicleAudio() {
+    if (m_carSynthSink) m_carSynthSink->stop();
     if (m_engineIdle && m_engineIdle->isPlaying()) m_engineIdle->stop();
     if (m_engineLow && m_engineLow->isPlaying()) m_engineLow->stop();
     if (m_engineMid && m_engineMid->isPlaying()) m_engineMid->stop();
