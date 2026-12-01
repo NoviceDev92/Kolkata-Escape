@@ -23,6 +23,7 @@ public:
         QString missionId;
         int missionIndex = 0;
         QString actName;
+        QString stepId;
         float posX = -138.4f;
         float posY = 0.0f;
         float posZ = -174.0f;
@@ -31,6 +32,7 @@ public:
         float zoneDamage[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         int passengersCount = 0;
         bool isMidMission = false;
+        QJsonObject context;
     };
 
     explicit CheckpointSystem(QObject *parent = nullptr);
@@ -42,6 +44,8 @@ public:
 
     QJsonObject toJson() const;
     void fromJson(const QJsonObject &obj);
+    void setContextData(const QJsonObject &context) { m_data.context = context; }
+    QJsonObject contextData() const { return m_data.context; }
 
     bool hasCheckpoint() const { return m_data.valid; }
     QString missionId() const { return m_data.missionId; }

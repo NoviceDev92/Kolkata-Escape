@@ -34,6 +34,10 @@ class TrafficSystem : public QObject {
     Q_PROPERTY(int autoCount READ autoCount NOTIFY countsChanged)
     Q_PROPERTY(int pedestrianCount READ pedestrianCount NOTIFY countsChanged)
     Q_PROPERTY(int totalTriangles READ totalTriangles NOTIFY countsChanged)
+    Q_PROPERTY(int emergencyState READ emergencyState WRITE setEmergencyState NOTIFY emergencyStateChanged)
+    Q_PROPERTY(int shelteredPedestrians READ shelteredPedestrians NOTIFY countsChanged)
+    Q_PROPERTY(int stoppedEmergencyVehicles READ stoppedEmergencyVehicles NOTIFY countsChanged)
+    Q_PROPERTY(int activeMovingVehicles READ activeMovingVehicles NOTIFY countsChanged)
 
 public:
     enum VehicleKind {
@@ -45,12 +49,25 @@ public:
         Truck = 5
     };
 
+    enum EmergencyState {
+        EmergencyNormal = 0,
+        AttackBeginning = 1,
+        CityUnderAttack = 2,
+        EmergencyRecovery = 3
+    };
+    Q_ENUM(EmergencyState)
+
     explicit TrafficSystem(const MapLoader *loader, QObject *parent = nullptr);
     ~TrafficSystem() override;
 
     void initialize();
     void setRailwaySystem(const RailwaySystem *rail) { m_rail = rail; }
     void setPanicActive(bool panic) { m_panicActive = panic; }
+    int emergencyState() const { return static_cast<int>(m_emergencyState); }
+    Q_INVOKABLE void setEmergencyState(int state);
+    int shelteredPedestrians() const { return m_shelteredCount; }
+    int stoppedEmergencyVehicles() const { return m_stoppedEmergencyCount; }
+    int activeMovingVehicles() const { return m_movingVehicleCount; }
     Q_INVOKABLE void tick(float dt, float camX, float camY, float camZ, bool drivingMode = false);
     Q_INVOKABLE void clearSpawnZone(float cx, float cz, float radius);
 
@@ -98,6 +115,10 @@ public:
         float vz = 0.0f;
         float vyaw = 0.0f;
         float knockTimer = 0.0f;
+
+        // Emergency evacuation / pull-over state
+        int vehState = 0; // 0=Normal, 1=BrakingPullOver, 2=Abandoned, 3=Disabled
+        float pullOffset = 0.0f;
     };
 
     // Dynamic vehicle collision & physics accessors
@@ -113,6 +134,7 @@ public:
 
 signals:
     void countsChanged();
+    void emergencyStateChanged();
 
 private:
     struct RoadArc {
@@ -149,6 +171,8 @@ private:
         float z = 0.0f;
         float yawDeg = 0.0f;
         bool active = false;
+        int pedState = 0; // 0=Normal, 1=Fleeing, 2=Sheltered
+        float shelterTimer = 0.0f;
     };
 
     void buildUnitMeshes();
@@ -164,6 +188,7 @@ private:
     const MapLoader *m_loader = nullptr;
     const RailwaySystem *m_rail = nullptr;
     bool m_panicActive = false;
+    EmergencyState m_emergencyState = EmergencyNormal;
 
     std::vector<RoadArc> m_arcs;
     QHash<qint64, std::vector<int>> m_nodeArcs;
@@ -180,6 +205,9 @@ private:
     int m_counts[6] = {};
     int m_activeVehicles = 0;
     int m_activePedestrians = 0;
+    int m_shelteredCount = 0;
+    int m_stoppedEmergencyCount = 0;
+    int m_movingVehicleCount = 0;
     int m_totalTriangles = 0;
 
     float m_signalClock = 0.0f;

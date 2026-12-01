@@ -159,6 +159,8 @@ private:
     float m_goBannerTimer = 0.0f;
     float m_raceTimeSec = 0.0f;
     int m_winnerIndex = -1;
+    bool m_prevP1Nitro = false;
+    bool m_prevP2Nitro = false;
 
     // Perf stats
     bool m_perfOverlayVisible = false;

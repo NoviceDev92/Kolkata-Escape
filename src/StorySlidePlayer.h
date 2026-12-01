@@ -28,6 +28,13 @@ class StorySlidePlayer : public QObject {
     Q_PROPERTY(QString speaker READ speaker NOTIFY slideChanged)
     Q_PROPERTY(QString typedCaption READ typedCaption NOTIFY frameUpdated)
     Q_PROPERTY(float captionOpacity READ captionOpacity NOTIFY frameUpdated)
+    Q_PROPERTY(QString deckId READ deckId NOTIFY slideChanged)
+    Q_PROPERTY(QString deckTitle READ deckTitle NOTIFY slideChanged)
+    Q_PROPERTY(QString bubbleLayout READ bubbleLayout NOTIFY slideChanged)
+    Q_PROPERTY(QString narration READ narration NOTIFY slideChanged)
+    Q_PROPERTY(QString badgeText READ badgeText NOTIFY slideChanged)
+    Q_PROPERTY(QString missionStep READ missionStep NOTIFY slideChanged)
+    Q_PROPERTY(int missingCount READ missingImageCount NOTIFY slideChanged)
 
     // Effects
     Q_PROPERTY(bool fxDust READ fxDust NOTIFY slideChanged)
@@ -51,6 +58,10 @@ public:
         bool missingOriginal = false;
         QString speaker;
         QString caption;
+        QString bubbleLayout = QStringLiteral("bottom");
+        QString narration;
+        QString badgeText;
+        QString missionStep;
         float duration = 5.5f;
         QRectF startRect{0.0, 0.0, 1.0, 1.0};
         QRectF endRect{0.04, 0.03, 0.92, 0.92};
@@ -64,10 +75,12 @@ public:
     explicit StorySlidePlayer(QObject *parent = nullptr);
 
     Q_INVOKABLE bool loadJson(const QString &path);
+    Q_INVOKABLE bool loadDeck(const QString &path, const QString &deckId = QString());
     Q_INVOKABLE void start(bool reduceMotion = false);
     Q_INVOKABLE void stop();
     Q_INVOKABLE void tick(float dt, float currentFps, bool reduceMotion);
     Q_INVOKABLE void updateSkipHold(bool holdingSkip, float dt);
+    Q_INVOKABLE void nextSlide();
     Q_INVOKABLE void jumpToSlide(int zeroBasedIndex);
     Q_INVOKABLE void registerGrabbedFallback(int slideOneBased, const QImage &img);
 
@@ -86,6 +99,12 @@ public:
     QString speaker() const;
     QString typedCaption() const { return m_typedCaption; }
     float captionOpacity() const { return m_captionOpacity; }
+    QString deckId() const { return m_deckId; }
+    QString deckTitle() const { return m_deckTitle; }
+    QString bubbleLayout() const;
+    QString narration() const;
+    QString badgeText() const;
+    QString missionStep() const;
 
     bool fxDust() const;
     bool fxGrain() const;
@@ -116,6 +135,8 @@ private:
     void evaluateCurrentSlide(bool reduceMotion);
 
     std::vector<Slide> m_slides;
+    QString m_deckId;
+    QString m_deckTitle;
     int m_missingCount = 0;
     bool m_active = false;
     int m_idx = 0;

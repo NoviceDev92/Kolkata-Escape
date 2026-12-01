@@ -1,4 +1,5 @@
 #include "RaceManager.h"
+#include "AudioManager.h"
 
 #include <QColor>
 #include <QQuickWindow>
@@ -62,6 +63,22 @@ void RaceManager::setState(RaceState next) {
     m_state = next;
     const bool gameplayKeys = (m_state == StateCountdown || m_state == StateRacing);
     m_input->setActive(gameplayKeys);
+
+    if (AudioManager::instance()) {
+        if (m_state == StateRacing || m_state == StateCountdown) {
+            AudioManager::instance()->playMusic(QStringLiteral("music_race"));
+            AudioManager::instance()->playAmbience(QStringLiteral("ambient_city"));
+        } else if (m_state == StateFinished) {
+            AudioManager::instance()->stopMusic();
+            AudioManager::instance()->stopVehicleAudio();
+        } else if (m_state == StatePaused) {
+            AudioManager::instance()->playSound(QStringLiteral("game_pause"));
+            AudioManager::instance()->stopVehicleAudio();
+        } else if (m_state == StateInactive) {
+            AudioManager::instance()->stopVehicleAudio();
+        }
+    }
+
     emit stateChanged();
 }
 
@@ -85,6 +102,8 @@ bool RaceManager::selectPreset(const QString &presetId) {
 }
 
 void RaceManager::spawnVehiclesAtStart() {
+    m_prevP1Nitro = false;
+    m_prevP2Nitro = false;
     const SpawnPose s1 = m_routeManager->p1Spawn();
     const SpawnPose s2 = m_routeManager->p2Spawn();
     m_p1->resetAtSpawn(s1.x, s1.y, s1.z, s1.yawDeg, m_config->nitroInitialAmount());
@@ -161,6 +180,11 @@ void RaceManager::exitToMainMenu() {
         m_tileStreamer->clearAllTiles();
     }
     m_audio->stopAll();
+    if (AudioManager::instance()) {
+        AudioManager::instance()->playMusic(QStringLiteral("music_menu"));
+        AudioManager::instance()->stopAmbience();
+        AudioManager::instance()->stopVehicleAudio();
+    }
     setState(StateInactive);
 }
 
@@ -352,16 +376,49 @@ void RaceManager::tick(float dt) {
     m_physics.stepFrame(clampedDt, *m_p1, *m_p2, in0, in1, *m_config, m_collision,
                         &m_surfaceLookup, allowMove, contacts, fxBursts);
 
+    const bool p1Nitro = m_p1->nitroActive();
+    const bool p2Nitro = m_p2->nitroActive();
+    if ((p1Nitro && !m_prevP1Nitro) || (p2Nitro && !m_prevP2Nitro)) {
+        m_audio->playNitroBurst();
+    }
+    m_prevP1Nitro = p1Nitro;
+    m_prevP2Nitro = p2Nitro;
+
+    if (AudioManager::instance()) {
+        const float maxRpm = std::max(m_p1->rpm(), m_p2->rpm());
+        const float maxSpd = std::max(std::abs(m_p1->speedKmh()), std::abs(m_p2->speedKmh()));
+        const float maxThrottle = std::max(in0.throttle ? 1.0f : 0.0f, in1.throttle ? 1.0f : 0.0f);
+        const bool braking = in0.brake || in1.brake;
+        const bool handbrake = in0.handbrake || in1.handbrake;
+        const bool isSkid = handbrake || (braking && maxSpd > 35.0f) || m_p1->isDrifting() || m_p2->isDrifting();
+        AudioManager::instance()->updateCustomEngineAudio(clampedDt, maxRpm, maxSpd, maxThrottle, braking, isSkid, false);
+        if (m_state == StateRacing) {
+            AudioManager::instance()->updateAmbientSoundscape(clampedDt);
+        }
+    }
+
     if (!contacts.empty()) {
         float maxRel = 0.0f;
+        bool hadLamp = false;
         for (const auto &c : contacts) {
             maxRel = std::max(maxRel, c.relSpeedKmh);
             if (c.isLampPost) {
                 m_envProps->hitLampPost(c.x, c.z, c.relSpeedKmh, -c.normalX, -c.normalZ);
+                hadLamp = true;
             }
         }
-        if (maxRel > 18.0f) {
+        if (hadLamp && AudioManager::instance()) {
+            AudioManager::instance()->playSound(QStringLiteral("crash_lamppost"), std::clamp(maxRel / 90.0f, 0.2f, 1.0f));
+        } else if (maxRel > 18.0f) {
             m_audio->playCollisionHit(std::clamp(maxRel / 110.0f, 0.1f, 1.0f));
+            if (AudioManager::instance()) {
+                AudioManager::instance()->playSound(QStringLiteral("car_horn"), std::clamp(maxRel / 90.0f, 0.40f, 1.0f));
+            }
+        } else if (maxRel > 6.0f && AudioManager::instance()) {
+            AudioManager::instance()->playSound(QStringLiteral("crash_scrape"), std::clamp(maxRel / 25.0f, 0.1f, 0.5f));
+            if (maxRel > 12.0f && AudioManager::instance()) {
+                AudioManager::instance()->playSound(QStringLiteral("car_horn"), 0.45f);
+            }
         }
     }
 

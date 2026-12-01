@@ -1,4 +1,5 @@
 #include "RaceRouteManager.h"
+#include "AudioManager.h"
 #include "GeometryBuilders.h"
 
 #include <QDir>
@@ -1094,6 +1095,13 @@ void RaceRouteManager::updateSingleVehicleNav(RaceVehicle &v, int playerIdx, flo
     v.m_progress01 = (m_totalRouteDistM > 1.0f)
                          ? std::clamp(1.0f - (v.m_distRemainingM / m_totalRouteDistM), 0.0f, 1.0f)
                          : 0.0f;
+
+    if (prs.lastCheckpointPassed < 3 && v.m_progress01 >= 0.25f * (prs.lastCheckpointPassed + 1)) {
+        prs.lastCheckpointPassed++;
+        if (AudioManager::instance()) {
+            AudioManager::instance()->playSound(QStringLiteral("checkpoint"), 0.95f);
+        }
+    }
 
     // Direction check for wrong-way warning
     QPointF targetDir;

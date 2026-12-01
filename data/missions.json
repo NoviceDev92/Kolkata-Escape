@@ -1,89 +1,400 @@
 {
   "version": 2,
-  "notes": "Stage: Mission Sequence System. Every mission defines explicit steps[], marker roles, hints, dialogue cues, and optional camera reveal.",
+  "notes": "Compact seven-mission story campaign: rescue Sen, save the last local, connect the Jadavpur relief network, uncover the Veil, send the student counter-frequency, stop the last Anchor, and reach the nearby 8B breach for the preserved finale.",
   "missions": [
     {
-      "id": "DUMMY_M01",
-      "act": "ACT 0 • PROLOGUE",
-      "title": "First Escape: 8B Terminal",
-      "storyReason": "Commuters are stranded at Jadavpur 8B Bus Terminal as the rifts tear open.",
-      "description": "Reach Jadavpur 8B Terminal and evacuate the stranded group.",
-      "objectiveType": "pick_up",
+      "id": "M01_RESCUE_SEN",
+      "act": "ACT 1 • THE SKY BREAKS",
+      "title": "Rescue Professor Sen",
+      "storyReason": "Moments after the 8:12 AM sky fracture, Prof. Sen's emergency call from Bijoygarh cuts out as cellular networks collapse.",
+      "description": "Reach Professor Sen's residence in the Bijoygarh College residential area before the local collapse worsens, bring him aboard, and transport him to the Signal Processing Laboratory in Prajukti Bhavan.",
+      "objectiveType": "rescue_escort",
       "isMajor": true,
-      "target": "jadavpur_8b",
-      "radius": 18.0,
-      "timeLimitSec": 90.0,
-      "passengersDelta": 4,
+      "target": "professor_sen_home",
+      "radius": 20,
+      "timeLimitSec": 240,
+      "passengersDelta": 1,
       "rewards": {
-        "passengers": 4,
-        "unlock": "Nitro (N)"
+        "passengers": 1,
+        "unlock": "Signal Lab Access"
       },
-      "upgradeUnlocked": "Nitro (N)",
-      "nextMission": "DUMMY_M02",
-      "nextTeaser": "Next: Deliver the rescued commuters to Jadavpur Railway Station.",
-      "linkedDialogue": "DLG_DUMMY_A",
-      "linkedEvents": ["EVT_DUMMY_START", "EVT_DUMMY_WARN"],
-      "speedProfile": "SPORT",
+      "upgradeUnlocked": "Signal Lab Access",
+      "nextMission": "M02_THE_LAST_LOCAL",
+      "nextTeaser": "Next: M02 — The Last Local (Jadavpur Railway Station).",
+      "linkedDialogue": "DLG_M01_START",
+      "linkedEvents": [
+        "BEAT_M01_BIJOYGARH_TREE",
+        "BEAT_M01_BIJOYGARH_STRIKE",
+        "BEAT_M01_BIJOYGARH_FLEE"
+      ],
+      "speedProfile": "CITY",
       "steps": [
         {
           "id": "M01_S1",
           "type": "go_to",
-          "text": "Drive to Jadavpur 8B Bus Terminal",
-          "hint": "Drive to the glowing area",
-          "markerRole": "Supply Bus Terminal",
-          "radius": 24.0,
-          "dialogueOnStart": "DLG_DUMMY_A",
-          "dialogueOnComplete": "DLG_STEP_M01_ARRIVE",
+          "text": "Drive to Professor Sen's residence in Bijoygarh",
+          "hint": "Follow GPS southwest to Bijoygarh Main Rd (inside the Veil). Clear fallen obstacles with Winch (Hold E in car).",
+          "markerRole": "Professor Sen's Residence (Bijoygarh)",
+          "target": "professor_sen_home",
+          "radius": 24,
+          "dialogueOnStart": "DLG_M01_START",
+          "dialogueOnComplete": "",
           "cameraReveal": true
         },
         {
           "id": "M01_S2",
-          "type": "pick_up",
-          "text": "Hold near the shelter bay to board commuters",
-          "hint": "Slow under 20 km/h inside the pickup ring",
-          "markerRole": "jadavpur_8b",
-          "radius": 18.0,
+          "type": "interact_npc",
+          "text": "Contact Professor Sen outside his house (Press E)",
+          "hint": "Stop near Prof. Sen by the veranda and press E to contact him and board.",
+          "markerRole": "Professor Sen",
+          "target": "professor_sen_home",
+          "npcId": "prof_sen",
+          "radius": 18,
           "dialogueOnStart": "",
-          "dialogueOnComplete": "DLG_DUMMY_B",
+          "dialogueOnComplete": "DLG_M01_SEN_CONTACT",
           "cameraReveal": false
+        },
+        {
+          "id": "M01_S3",
+          "type": "deliver",
+          "text": "Take Professor Sen to Signal Processing Laboratory (Prajukti Bhavan)",
+          "hint": "Drive back north to Jadavpur University Gate 2 and enter Prajukti Bhavan forecourt.",
+          "markerRole": "Signal Processing Laboratory (Prajukti Bhavan)",
+          "target": "high_tension_lab",
+          "npcId": "prof_sen",
+          "radius": 22,
+          "dialogueOnStart": "",
+          "dialogueOnComplete": "DLG_M01_LAB_ARRIVAL",
+          "cameraReveal": true
         }
       ]
     },
     {
-      "id": "DUMMY_M02",
-      "act": "ACT 1 • THE RIFT",
-      "title": "Station Relief Run",
-      "storyReason": "Move the rescued commuters east to Jadavpur Railway Station.",
-      "description": "Deliver passengers to Point B (Jadavpur Station) before the clock runs out.",
-      "objectiveType": "deliver",
+      "id": "M02_THE_LAST_LOCAL",
+      "act": "ACT 1 • THE LAST LOCAL",
+      "title": "The Last Local",
+      "storyReason": "Prof. Sen isolates a repeating pattern linking yesterday's readings and the sky fracture; Jadavpur Railway Station holds a backup signal recorder.",
+      "description": "Reach Jadavpur Railway Station, rescue stranded passengers from the damaged local train, recover the backup signal recording, and return to JU Gate 3 Shelter.",
+      "objectiveType": "rescue_escort",
       "isMajor": true,
       "target": "jadavpur_station",
-      "radius": 18.0,
-      "timeLimitSec": 120.0,
+      "radius": 24,
+      "timeLimitSec": 330,
       "passengersDelta": 0,
       "rewards": {
-        "passengers": 4,
-        "unlock": "Armour"
+        "passengers": 3,
+        "unlock": "M03 — Breaking Roads"
       },
-      "upgradeUnlocked": "Armour",
-      "nextMission": "",
-      "nextTeaser": "Act 1 Complete — Sector Secured.",
-      "linkedDialogue": "DLG_DUMMY_B",
-      "linkedEvents": ["EVT_DUMMY_B_ARRIVE"],
+      "upgradeUnlocked": "M03 — Breaking Roads Unlocked",
+      "nextMission": "M03",
+      "nextTeaser": "Next: M03 ? the nearby relief network needs one safe route.",
+      "linkedDialogue": "DLG_M02_LAB_DISCOVERY",
+      "linkedEvents": [
+        "BEAT_M02_APPROACH_BRANCHES",
+        "BEAT_M02_ESCAPE_FLYBY",
+        "BEAT_M02_ESCAPE_STRIKE"
+      ],
       "speedProfile": "CITY",
       "steps": [
         {
           "id": "M02_S1",
+          "type": "go_to",
+          "text": "Reach Jadavpur Railway Station",
+          "hint": "Follow GPS east to the station forecourt. Use Winch (Hold E in car) on fallen branches.",
+          "markerRole": "Rail Station Rescue / Climax 1 & 3",
+          "target": "jadavpur_station",
+          "radius": 26,
+          "dialogueOnStart": "",
+          "dialogueOnComplete": "DLG_M02_STATION_ARRIVE",
+          "cameraReveal": true
+        },
+        {
+          "id": "M02_S2",
+          "type": "station_rescue",
+          "text": "Exit car: Open gate, treat injured commuter with Mira & evacuate train",
+          "hint": "Press E near car to exit -> E on jammed gate -> E to have Mira treat injured -> E by train.",
+          "markerRole": "Rail Station Rescue / Climax 1 & 3",
+          "target": "jadavpur_station_control",
+          "radius": 45,
+          "dialogueOnStart": "",
+          "dialogueOnComplete": "DLG_M02_PASSENGERS_TREATED",
+          "cameraReveal": false
+        },
+        {
+          "id": "M02_S3",
+          "type": "download_signal",
+          "text": "Hold E at Station Signal Control Console to download recording (8s)",
+          "hint": "Approach the backup signal recorder on Platform 1 and HOLD E for 8 seconds.",
+          "markerRole": "Jadavpur Station Signal Control",
+          "target": "jadavpur_station_control",
+          "radius": 18,
+          "dialogueOnStart": "",
+          "dialogueOnComplete": "DLG_M02_SIGNAL_DOWNLOADED",
+          "cameraReveal": false
+        },
+        {
+          "id": "M02_S4",
           "type": "deliver",
-          "text": "Deliver commuters to Jadavpur Railway Station",
-          "hint": "Follow the GPS route east to the station zone",
-          "markerRole": "jadavpur_station",
-          "radius": 18.0,
-          "dialogueOnStart": "DLG_DUMMY_B",
-          "dialogueOnComplete": "DLG_STEP_M02_DONE",
+          "text": "Return to Jadavpur University Gate 3 Emergency Shelter",
+          "hint": "Board the car with rescued passengers and return northwest through JU Gate 3.",
+          "markerRole": "Safe Haven / Mechanic Bay",
+          "target": "ju_shelter",
+          "radius": 20,
+          "dialogueOnStart": "DLG_M02_ESCAPE_START",
+          "dialogueOnComplete": "",
           "cameraReveal": true
         }
       ]
+    },
+    {
+      "id": "M03",
+      "act": "ACT 2 ? THE LOCAL RELIEF NETWORK",
+      "title": "The Jadavpur Relief Run",
+      "storyReason": "The station recording is safe, but the people rescued from the last local still need a route to medical care. Mira asks Ramesh to lead one compact convoy from the Gate 3 shelter to KPC, then bring its student radio link to the school shelter.",
+      "description": "Escort the relief convoy from the JU shelter to nearby KPC Hospital, then connect the South City school shelter to the same radio network.",
+      "objectiveType": "escort",
+      "isMajor": true,
+      "startLocationId": "ju_shelter",
+      "target": "south_city_school",
+      "radius": 20,
+      "timeLimitSec": 360,
+      "rewards": {
+        "unlock": "Resistance Radio"
+      },
+      "upgradeUnlocked": "Resistance Radio",
+      "nextMission": "M08",
+      "nextTeaser": "Next: M08 ? Sen can now compare the clean station signal with the sky-fracture readings.",
+      "linkedEvents": [
+        "BEAT_001",
+        "BEAT_002"
+      ],
+      "speedProfile": "SPORT",
+      "linkedDialogue": "DLG_M03_RESISTANCE",
+      "blockedEdges": [
+        9324,
+        12229,
+        12253,
+        12278,
+        12292,
+        12299,
+        12308,
+        12313,
+        12346,
+        44289,
+        56220,
+        58823,
+        58824,
+        58825,
+        58828
+      ],
+      "steps": [
+        {
+          "id": "M03_S1",
+          "type": "go_to",
+          "text": "Lead the relief convoy to nearby KPC Hospital",
+          "hint": "Drive the short southern road to KPC, then continue to the nearby school shelter. Both stops build one local relief network.",
+          "target": "kpc_hospital",
+          "radius": 24,
+          "cameraReveal": true
+        },
+        {
+          "id": "M03_S2",
+          "type": "go_to",
+          "text": "Bring the school radio link to South City shelter",
+          "hint": "Continue to the nearby school shelter. Its student radio will connect the hospital, school, and JU shelter into one local network.",
+          "target": "south_city_school",
+          "radius": 24,
+          "cameraReveal": true
+        }
+      ],
+      "storyDeck": "m03_breaking_roads"
+    },
+    {
+      "id": "M08",
+      "act": "ACT 3 ? READ THE VEIL",
+      "title": "The Unanswered Signal",
+      "storyReason": "The station recorder and the school relay now carry the same impossible echo. At Prajukti Bhavan, Sen identifies three synchronized Anchors sustaining the Veil. A second pulse answers them, but it is not Kael-Vor?s fleet code.",
+      "description": "Return to the JU Signal Lab and help Professor Sen identify the three Anchors and the unknown answering signal.",
+      "objectiveType": "investigate",
+      "isMajor": true,
+      "startLocationId": "south_city_school",
+      "target": "high_tension_lab",
+      "radius": 22,
+      "timeLimitSec": 240,
+      "rewards": {
+        "unlock": "Anchor Phase Map"
+      },
+      "upgradeUnlocked": "Anchor Phase Map",
+      "nextMission": "M16",
+      "nextTeaser": "Next: M16 ? the students have one chance to transmit through the Veil.",
+      "linkedEvents": [
+        "BEAT_014"
+      ],
+      "speedProfile": "SPORT",
+      "steps": [
+        {
+          "id": "M08_S1",
+          "type": "go_to",
+          "text": "Bring the clean relay recording to Prajukti Bhavan",
+          "hint": "Drive north to Sen?s Signal Processing Lab. The recording ties the station, school, and Veil pulses together.",
+          "target": "high_tension_lab",
+          "radius": 22,
+          "cameraReveal": true
+        },
+        {
+          "id": "M08_S2",
+          "type": "retrieve",
+          "text": "Press E at Sen?s console to reveal the three Anchors",
+          "hint": "Sen?s comparison explains what is trapping Kolkata and why the second signal matters.",
+          "target": "high_tension_lab",
+          "radius": 22,
+          "dialogueOnComplete": "DLG_M08_SIGNAL_DISCOVERY"
+        }
+      ],
+      "storyDeck": "m08_unanswered_signal"
+    },
+    {
+      "id": "M16",
+      "act": "ACT 4 ? ANSWER & ESCAPE",
+      "title": "The Signal Beyond the Veil",
+      "storyReason": "The student engineering, computing, and medical teams assemble Sen?s transmitter at the JU lab. Their narrow counter-frequency will shut down the first two Anchors remotely and open one temporary breach. The unknown signal may answer, but nobody knows who sent it.",
+      "description": "At Prajukti Bhavan, hold the student-built transmitter steady while Sen sends the calibrated counter-frequency.",
+      "objectiveType": "interact",
+      "startLocationId": "high_tension_lab",
+      "target": "high_tension_lab",
+      "radius": 22,
+      "timeLimitSec": 180,
+      "rewards": {
+        "unlock": "Veil-Breach Transmitter"
+      },
+      "upgradeUnlocked": "Veil-Breach Transmitter",
+      "nextMission": "M17",
+      "nextTeaser": "Next: M17 ? the Harvester still guards the last Anchor at South City.",
+      "linkedEvents": [],
+      "speedProfile": "SPORT",
+      "steps": [
+        {
+          "id": "M16_S1",
+          "type": "go_to",
+          "text": "Reach the assembled transmitter in Prajukti Bhavan",
+          "hint": "The student teams are ready at the lab. Stop by the transmitter to begin the send.",
+          "target": "high_tension_lab",
+          "radius": 22,
+          "cameraReveal": true
+        },
+        {
+          "id": "M16_S2",
+          "type": "activate_relay",
+          "text": "Press E to send the counter-frequency",
+          "hint": "Sen times the pulse. The student teams use it to disable Anchors One and Two and open the escape breach.",
+          "target": "high_tension_lab",
+          "radius": 26,
+          "dialogueOnComplete": "DLG_M16_RESPONSE"
+        }
+      ],
+      "storyDeck": "m16_student_transmitter"
+    },
+    {
+      "id": "M17",
+      "act": "ACT 4 ? ANSWER & ESCAPE",
+      "title": "The Last Anchor",
+      "storyReason": "The remote pulse disables two Anchors, but the Harvester protects the third at South City. The student team draws its shield toward them while Sen holds the counter-frequency; Ramesh must reach the exposed relay and end the Veil.",
+      "description": "Drive to the South City Harvester, get out of the car, expose its shield relay, and collapse the final Anchor.",
+      "objectiveType": "boss_assault",
+      "isMajor": true,
+      "startLocationId": "high_tension_lab",
+      "target": "anchor_3_south_city",
+      "radius": 28,
+      "timeLimitSec": 360,
+      "rewards": {
+        "unlock": "Veil Fractured"
+      },
+      "upgradeUnlocked": "Veil Fractured",
+      "nextMission": "M18",
+      "nextTeaser": "Next: M18 ? lead the survivors the short distance to the 8B breach.",
+      "linkedEvents": [
+        "BEAT_031",
+        "BEAT_032"
+      ],
+      "speedProfile": "SPORT",
+      "steps": [
+        {
+          "id": "M17_S1",
+          "type": "go_to",
+          "text": "Reach the Harvester arena at South City",
+          "hint": "The last Anchor is under the Harvester. Pull up near the student team; the relay must be handled on foot.",
+          "target": "anchor_3_south_city",
+          "radius": 28,
+          "cameraReveal": true,
+          "dialogueOnComplete": "DLG_M17_APPROACH"
+        },
+        {
+          "id": "M17_S2",
+          "type": "boss_strike",
+          "text": "Get out and press E at the exposed shield relay",
+          "hint": "Leave the car and approach the relay on foot while the students draw the Harvester?s shield away.",
+          "target": "anchor_3_south_city",
+          "radius": 34,
+          "dialogueOnComplete": "DLG_M17_SHIELD_BREAK"
+        },
+        {
+          "id": "M17_S3",
+          "type": "anchor_assault",
+          "text": "Press E to collapse the final Anchor",
+          "hint": "Stay on foot beside the exposed phase lock. Sen?s counter-frequency ends the Veil.",
+          "target": "anchor_3_south_city",
+          "radius": 34,
+          "dialogueOnComplete": "DLG_M17_ANCHOR_DISABLED"
+        }
+      ],
+      "storyDeck": "m17_last_anchor"
+    },
+    {
+      "id": "M18",
+      "act": "ACT 5 ? LAST ROAD OUT",
+      "title": "Last Road Out",
+      "storyReason": "With all three Anchors disabled, the Veil opens briefly at the Jadavpur 8B bus terminal. Kael-Vor pursues the survivors there. Mira moves the convoy while Sen and the students keep the corridor open.",
+      "description": "Lead the survivors the short local route from South City to the 8B evacuation breach. The Kael-Vor and Vajra confrontation follows.",
+      "objectiveType": "escape",
+      "isMajor": true,
+      "startLocationId": "anchor_3_south_city",
+      "target": "jadavpur_8b",
+      "radius": 28,
+      "timeLimitSec": 240,
+      "rewards": {
+        "unlock": "Kolkata Escape"
+      },
+      "upgradeUnlocked": "Kolkata Escape",
+      "nextMission": "",
+      "nextTeaser": "The Veil breaks. The students and survivors reach the dawn.",
+      "linkedEvents": [
+        "BEAT_034",
+        "BEAT_035"
+      ],
+      "speedProfile": "TURBO",
+      "linkedDialogue": "DLG_M18_ESCAPE",
+      "blockedEdges": [
+        1082,
+        5316,
+        5348,
+        5351,
+        5368,
+        5388,
+        5409,
+        10909
+      ],
+      "steps": [
+        {
+          "id": "M18_S1",
+          "type": "go_to",
+          "text": "Reach the evacuation breach at Jadavpur 8B",
+          "hint": "Follow the short local route from South City. Keep the survivors together; the final confrontation begins at the breach.",
+          "target": "jadavpur_8b",
+          "radius": 28,
+          "cameraReveal": true
+        }
+      ],
+      "storyDeck": "m18_run"
     }
   ]
 }

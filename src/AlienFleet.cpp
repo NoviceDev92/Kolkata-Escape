@@ -1,4 +1,5 @@
 #include "AlienFleet.h"
+#include "AudioManager.h"
 #include "GameManager.h"
 #include "VfxSystem.h"
 
@@ -286,6 +287,9 @@ void AlienFleet::spawnFighterFlyby(const QVector3D &groundTarget) {
             f.age = 0.0f;
             f.maxAge = 4.2f;
             f.trailAccum = 0.0f;
+            if (AudioManager::instance()) {
+                AudioManager::instance()->playSound(QStringLiteral("ship_pass"), 0.85f);
+            }
             return;
         }
     }

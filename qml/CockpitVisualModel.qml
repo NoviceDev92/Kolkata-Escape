@@ -1057,6 +1057,31 @@ Node {
                 source: "#Cube"
                 materials: [mirrorReflectMat]
             }
+            // Subtle rear-passenger reflection silhouettes visible in mirror when rear seats occupied
+            Model {
+                visible: activeCtrl && activeCtrl.passengerCount >= 2
+                position: Qt.vector3d(-0.055, -0.006, 0.0055)
+                scale: Qt.vector3d(0.00038, 0.00036, 0.00005)
+                eulerRotation.y: 12.0
+                source: "#Sphere"
+                materials: [driverSleeveMat]
+            }
+            Model {
+                visible: activeCtrl && activeCtrl.passengerCount >= 3
+                position: Qt.vector3d(0.055, -0.006, 0.0055)
+                scale: Qt.vector3d(0.00038, 0.00036, 0.00005)
+                eulerRotation.y: 12.0
+                source: "#Sphere"
+                materials: [dashMat]
+            }
+            Model {
+                visible: activeCtrl && activeCtrl.passengerCount >= 4
+                position: Qt.vector3d(0.0, -0.005, 0.0055)
+                scale: Qt.vector3d(0.00036, 0.00034, 0.00005)
+                eulerRotation.y: 12.0
+                source: "#Sphere"
+                materials: [driverSkinMat]
+            }
         }
 
         // =========================================================================

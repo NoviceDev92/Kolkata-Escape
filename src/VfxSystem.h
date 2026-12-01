@@ -37,6 +37,8 @@ class VfxSystem : public QObject {
     Q_PROPERTY(QQuick3DGeometry *shardGeo READ shardGeo CONSTANT)
     Q_PROPERTY(QQuick3DGeometry *beamGeo READ beamGeo CONSTANT)
     Q_PROPERTY(QQuick3DGeometry *veilDomeGeo READ veilDomeGeo CONSTANT)
+    Q_PROPERTY(QQuick3DGeometry *warlordHologramGeo READ warlordHologramGeo CONSTANT)
+    Q_PROPERTY(QQuick3DGeometry *signalConsoleGeo READ signalConsoleGeo CONSTANT)
 
     // Pooled instancing tables
     Q_PROPERTY(QQuick3DInstancing *glowInstancing READ glowInstancing CONSTANT)
@@ -119,6 +121,8 @@ public:
     QQuick3DGeometry *shardGeo() const { return m_shardGeo; }
     QQuick3DGeometry *beamGeo() const { return m_beamGeo; }
     QQuick3DGeometry *veilDomeGeo() const { return m_veilDomeGeo; }
+    QQuick3DGeometry *warlordHologramGeo() const { return m_warlordHologramGeo; }
+    QQuick3DGeometry *signalConsoleGeo() const { return m_signalConsoleGeo; }
 
     // Instancing
     QQuick3DInstancing *glowInstancing() const { return m_glowInst; }
@@ -148,6 +152,7 @@ public:
     float veilAlpha() const { return m_veilAlpha; }
     float veilEmpRemaining() const { return m_veilEmpRemaining; }
     Q_INVOKABLE void toggleVeilFlicker();
+    void setVeilActive(bool active);
     Q_INVOKABLE void setVeilGameplayEnabled(bool enabled) { m_veilGameplayEnabled = enabled; }
 
     // Dynamic lights
@@ -351,6 +356,8 @@ private:
     TileGeometry *m_shardGeo = nullptr;
     TileGeometry *m_beamGeo = nullptr;
     TileGeometry *m_veilDomeGeo = nullptr;
+    TileGeometry *m_warlordHologramGeo = nullptr;
+    TileGeometry *m_signalConsoleGeo = nullptr;
 
     // Instancing
     PropInstancing *m_glowInst = nullptr;

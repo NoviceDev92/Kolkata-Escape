@@ -1,5 +1,6 @@
 #include "Act0System.h"
 #include "AlienFleet.h"
+#include "AudioManager.h"
 #include "CheckpointSystem.h"
 #include "DialogueSystem.h"
 #include "GameManager.h"
@@ -282,21 +283,26 @@ void Act0System::triggerBeat(int idx, float currentFps) {
         m_vfx->spawnBeamStrike(p, 12.0f, 0.6f, QColor(0, 235, 255));
         m_vfx->spawnBuildingDamage(p + QVector3D(0, 4, 0), 0.0f, 1.5f);
         m_vfx->spawnDust(p, 2.2f, 20);
+        if (AudioManager::instance()) AudioManager::instance()->playSound(QStringLiteral("crash_building"), 1.0f);
     } else if (b.id == QLatin1String("BEAT_20_DROPSHIP") && m_fleet) {
         m_fleet->spawnDropshipAt(carPos + fwd * 185.0f);
+        if (AudioManager::instance()) AudioManager::instance()->playSound(QStringLiteral("portal_open"), 0.9f);
     } else if (b.id == QLatin1String("BEAT_35_CRACK") && m_vfx) {
         m_vfx->triggerRoadCrack(carPos + fwd * 42.0f, m_vehicle ? m_vehicle->yawDeg() + 90.0f : 90.0f, 18.0f);
+        if (AudioManager::instance()) AudioManager::instance()->playSound(QStringLiteral("tremor"), 0.95f);
     } else if (b.id == QLatin1String("BEAT_70_BUS") && m_vfx && m_fleet) {
         m_vfx->spawnFire(m_busPos + QVector3D(0, 1.2f, 0), 1.6f, 12.0f);
         m_vfx->spawnSmoke(m_busPos + QVector3D(0, 2.2f, 0), 1.8f, 12.0f);
         m_fleet->spawnFighterFlyby(carPos);
         m_slowMoTimer = 1.5f;
         if (m_vehicle) m_vehicle->shake(0.85f);
+        if (AudioManager::instance()) AudioManager::instance()->playSound(QStringLiteral("sfx_distant_explosion"), 1.0f);
     } else if (b.id == QLatin1String("BEAT_85_GATE") && m_vehicle && m_vfx) {
         m_vehicle->gateController()->forceOpen();
         m_gateOpened = true;
         m_vfx->spawnExplosion(carPos - fwd * 18.0f, 1.4f, QColor(0, 235, 255));
         m_vehicle->applyEmpBounce(fwd.x(), fwd.z(), 24.0f, 0.0f);
+        if (AudioManager::instance()) AudioManager::instance()->playSound(QStringLiteral("emp_pulse"), 1.0f);
     } else if (b.id == QLatin1String("BEAT_100_SHELTER")) {
         m_shelterCutsceneActive = true;
         m_cutsceneTimer = 5.0f;
@@ -304,6 +310,7 @@ void Act0System::triggerBeat(int idx, float currentFps) {
             m_gateSlammed = true;
             m_vehicle->gateController()->setLocked(true);
         }
+        if (AudioManager::instance()) AudioManager::instance()->playSound(QStringLiteral("race_finish"), 1.0f);
         emit stateChanged();
     }
 

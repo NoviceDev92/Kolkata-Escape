@@ -1,0 +1,235 @@
+{
+  "deckId": "m02_the_last_local",
+  "title": "ACT 1 • M02: THE LAST LOCAL",
+  "decks": {
+    "m02_opening": {
+      "title": "SIGNAL LAB DISCOVERY & DEPARTURE",
+      "slides": [
+        {
+          "id": "m02_01_lab_discovery",
+          "image": "assets/story_m02/m02_01_lab_discovery.jpg",
+          "badge": "PRAJUKTI BHAVAN LAB",
+          "narration": "08:28 AM — DUAL TRACE ANALYSIS",
+          "speaker": "Professor Sen",
+          "bubbleLayout": "speech_left",
+          "caption": "Look at these traces, Ramesh. My morning anomaly and the sky-fracture burst align pulse for pulse. Something is deliberately transmitting this carrier.",
+          "duration": 5.6,
+          "startRect": [0.0, 0.0, 1.0, 1.0],
+          "endRect": [0.05, 0.03, 0.90, 0.90],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": ["vignette"],
+          "soundCue": "radio_beep_quiet"
+        },
+        {
+          "id": "m02_02_station_plan",
+          "image": "assets/story_m02/m02_01_lab_discovery.jpg",
+          "badge": "RAILWAY TELEMETRY",
+          "narration": "JADAVPUR STATION BLOCK RECORDER",
+          "speaker": "Professor Sen",
+          "bubbleLayout": "radio",
+          "caption": "Cellular relays are fried, but Jadavpur Railway Station keeps an isolated solid-state block recorder. Retrieve that log—and check on anyone trapped at Platform 1.",
+          "duration": 5.4,
+          "startRect": [0.06, 0.04, 0.88, 0.88],
+          "endRect": [0.0, 0.02, 0.96, 0.96],
+          "easing": "easeInOut",
+          "transition": "crossfade",
+          "effects": ["vignette"],
+          "soundCue": ""
+        },
+        {
+          "id": "m02_03_ju_departure",
+          "image": "assets/story_m02/m02_02_departure_ju.jpg",
+          "badge": "M02 • DEPLOYMENT",
+          "narration": "JU GATE 3 PERIMETER",
+          "speaker": "Mira",
+          "bubbleLayout": "speech_right",
+          "caption": "Trauma kit is packed. If the Sonarpur EMU lost power near Jadavpur Station, commuters will need medical help right away.",
+          "duration": 5.0,
+          "startRect": [0.0, 0.0, 1.0, 1.0],
+          "endRect": [0.04, 0.03, 0.92, 0.92],
+          "easing": "easeOut",
+          "transition": "crossfade",
+          "effects": ["dust", "grain", "vignette"],
+          "soundCue": "engine_idle_rev"
+        },
+        {
+          "id": "m02_04_city_drive",
+          "image": "assets/story_m02/m02_03_damaged_city_drive.jpg",
+          "badge": "DAMAGED STREETS",
+          "narration": "RAJA SUBODH CHANDRA MULLICK RD",
+          "speaker": "Ramesh",
+          "bubbleLayout": "bottom",
+          "caption": "Wrecked cabs and fallen cables everywhere. Stay strapped in—we push through the debris toward Jadavpur Railway Station!",
+          "duration": 4.8,
+          "startRect": [0.04, 0.03, 0.92, 0.92],
+          "endRect": [0.0, 0.0, 1.0, 1.0],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": ["dust", "grain", "vignette", "shake"],
+          "soundCue": ""
+        }
+      ]
+    },
+    "m02_station_arrival": {
+      "title": "PLATFORM 1 RESCUE & MEDICAL AID",
+      "slides": [
+        {
+          "id": "m02_05_station_disaster",
+          "image": "assets/story_m02/m02_04_station_disaster.jpg",
+          "badge": "JADAVPUR STATION",
+          "narration": "STALLED 34417 LOCAL EMU",
+          "speaker": "Narrator",
+          "bubbleLayout": "bottom",
+          "caption": "Blue-white arcs snap off the pantograph of the stalled EMU while commuters huddle behind twisted steel fencing along Platform 1.",
+          "duration": 5.0,
+          "startRect": [0.0, 0.0, 1.0, 1.0],
+          "endRect": [0.05, 0.04, 0.90, 0.90],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": ["dust", "grain", "vignette", "shake"],
+          "soundCue": "sky_tear_boom"
+        },
+        {
+          "id": "m02_06_jammed_gate",
+          "image": "assets/story_m02/m02_05_jammed_gate.jpg",
+          "badge": "PLATFORM GATE",
+          "narration": "CLEARING THE EVACUATION EXIT",
+          "speaker": "Ramesh",
+          "bubbleLayout": "speech_right",
+          "caption": "Wedge that frame wide—single file out toward the hatchback! Mira, take first triage near the concrete pillars!",
+          "duration": 4.8,
+          "startRect": [0.05, 0.03, 0.90, 0.90],
+          "endRect": [0.0, 0.0, 1.0, 1.0],
+          "easing": "easeOut",
+          "transition": "crossfade",
+          "effects": ["dust", "vignette", "shake"],
+          "soundCue": "crowd_murmur_hit"
+        },
+        {
+          "id": "m02_07_mira_triage",
+          "image": "assets/story_m02/m02_06_mira_treating_injured.jpg",
+          "badge": "6S MEDICAL AID",
+          "narration": "STABILIZING COMMUTERS",
+          "speaker": "Mira",
+          "bubbleLayout": "speech_left",
+          "caption": "Hold pressure here—deep breaths. Protect them while you pull the station's backup telemetry cartridge, Ramesh!",
+          "duration": 4.8,
+          "startRect": [0.0, 0.02, 0.95, 0.95],
+          "endRect": [0.05, 0.04, 0.90, 0.90],
+          "easing": "easeInOut",
+          "transition": "crossfade",
+          "effects": ["vignette"],
+          "soundCue": ""
+        },
+        {
+          "id": "m02_08_train_evac",
+          "image": "assets/story_m02/m02_07_train_evacuation.jpg",
+          "badge": "EVACUATION",
+          "narration": "PROCEED TO SIGNAL CONSOLE",
+          "speaker": "Narrator",
+          "bubbleLayout": "bottom",
+          "caption": "Escorted commuters move to safety near the car. Head to the Platform 1 telemetry terminal and hold E (8s) to extract the signal log.",
+          "duration": 4.6,
+          "startRect": [0.04, 0.03, 0.92, 0.92],
+          "endRect": [0.0, 0.0, 1.0, 1.0],
+          "easing": "easeOut",
+          "transition": "dip_black",
+          "effects": ["dust", "grain", "vignette"],
+          "soundCue": ""
+        }
+      ]
+    },
+    "m02_kaelvor_broadcast": {
+      "title": "KAEL-VOR INTERCEPT",
+      "slides": [
+        {
+          "id": "m02_09_signal_download",
+          "image": "assets/story_m02/m02_08_signal_download.jpg",
+          "badge": "LOG SECURED",
+          "narration": "SYNCHRONIZED WAVEFORM LOCK",
+          "speaker": "Professor Sen",
+          "bubbleLayout": "radio",
+          "caption": "Signal upload complete! Wait—the station beacon is overriding every receiver in Sector 1—look above the rails!",
+          "duration": 4.8,
+          "startRect": [0.0, 0.0, 1.0, 1.0],
+          "endRect": [0.06, 0.04, 0.88, 0.88],
+          "easing": "easeInOut",
+          "transition": "crossfade",
+          "effects": ["flicker", "vignette"],
+          "soundCue": "radio_beep_quiet"
+        },
+        {
+          "id": "m02_10_kaelvor_hologram",
+          "image": "assets/story_m02/m02_09_kaelvor_broadcast.jpg",
+          "badge": "HOSTILE BROADCAST",
+          "narration": "KAEL-VOR • 60M SKY HOLOGRAM",
+          "speaker": "Kael-Vor",
+          "bubbleLayout": "system_alert",
+          "caption": "Dwellers of this fractured city—your relays have mapped our descent. Remain behind your walls, and witness what answers the frequency.",
+          "duration": 5.8,
+          "startRect": [0.05, 0.02, 0.90, 0.90],
+          "endRect": [0.0, 0.0, 1.0, 1.0],
+          "easing": "easeIn",
+          "transition": "crossfade",
+          "effects": ["flicker", "grain", "vignette", "shake"],
+          "soundCue": "sky_tear_boom",
+          "flash": true
+        }
+      ]
+    },
+    "m02_ending": {
+      "title": "JU SHELTER REUNION & CLOSING",
+      "slides": [
+        {
+          "id": "m02_11_escape_city",
+          "image": "assets/story_m02/m02_10_escape_city.jpg",
+          "badge": "EXTRACTION",
+          "narration": "RETURN TO JADAVPUR UNIVERSITY",
+          "speaker": "Ramesh",
+          "bubbleLayout": "speech_right",
+          "caption": "Hold tight in back—everyone aboard! Cutting straight northwest back to JU Gate 3!",
+          "duration": 4.6,
+          "startRect": [0.0, 0.0, 1.0, 1.0],
+          "endRect": [0.05, 0.03, 0.90, 0.90],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": ["dust", "grain", "vignette"],
+          "soundCue": "engine_idle_rev"
+        },
+        {
+          "id": "m02_12_shelter_arrival",
+          "image": "assets/story_m02/m02_11_shelter_arrival.jpg",
+          "badge": "JU GATE 3 SHELTER",
+          "narration": "EVACUEES DELIVERED SAFELY",
+          "speaker": "Rohan",
+          "bubbleLayout": "speech_left",
+          "caption": "All passengers clear inside Gate 3! Professor Sen is setting up the station recorder in Prajukti Bhavan right now.",
+          "duration": 5.0,
+          "startRect": [0.04, 0.03, 0.92, 0.92],
+          "endRect": [0.0, 0.0, 1.0, 1.0],
+          "easing": "easeOut",
+          "transition": "crossfade",
+          "effects": ["grain", "vignette"],
+          "soundCue": "crowd_murmur_hit"
+        },
+        {
+          "id": "m02_13_closing_discovery",
+          "image": "assets/story_m02/m02_12_closing_discovery.jpg",
+          "badge": "SIGNAL MYSTERY",
+          "narration": "PRAJUKTI BHAVAN • CLOSING ANALYSIS",
+          "speaker": "Professor Sen",
+          "bubbleLayout": "speech_left",
+          "caption": "This station tape confirms it—Kael-Vor's carrier phase started BEFORE the sky tore open. Whatever is driving the Veil, Kolkata was locked in from hour zero.",
+          "duration": 6.0,
+          "startRect": [0.0, 0.0, 1.0, 1.0],
+          "endRect": [0.05, 0.03, 0.90, 0.90],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": ["vignette"],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    }
+  }
+}

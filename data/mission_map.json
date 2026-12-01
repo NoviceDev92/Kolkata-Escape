@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "notes": "Edit locations or missions here to relocate targets without recompiling C++. Generated from verified data/kolkata.json road graph.",
+  "notes": "Reference locations and fallback campaign mirror the active seven-mission story in data/missions.json. Anchor 1 and 2 are local relay sites at the South City school and Jadavpur 8B; Anchor 3 is at the South City Harvester.",
   "summary": {
-    "totalMissions": 18,
-    "totalDirectKm": 36.51,
-    "totalRoutedKm": 39.6,
-    "finalEscapeKm": 6.0,
-    "forcedDetourCount": 4,
-    "totalEventBeats": 41
+    "totalMissions": 7,
+    "totalDirectKm": 7.797,
+    "totalRoutedKm": 7.797,
+    "finalEscapeKm": 1.4858,
+    "forcedDetourCount": 0,
+    "totalEventBeats": 15
   },
   "locations": [
     {
@@ -56,6 +56,22 @@
       "highway": "unclassified",
       "roadEdge": 156,
       "sourceType": "OSM Point",
+      "approximate": false
+    },
+    {
+      "id": "jadavpur_station_control",
+      "role": "Jadavpur Station Signal Control",
+      "name": "Jadavpur Station Backup Signal Panel (Platform 1)",
+      "ring": "Center",
+      "compass": "E",
+      "east_m": 356.0,
+      "north_m": -175.0,
+      "radius_m": 16.0,
+      "dist_from_ju_m": 396.7,
+      "groundRoad": "Jadavpur Station Platform 1",
+      "highway": "unclassified",
+      "roadEdge": 156,
+      "sourceType": "OSM Railway Platform 1 Ref",
       "approximate": false
     },
     {
@@ -140,18 +156,34 @@
     },
     {
       "id": "high_tension_lab",
-      "role": "Jammer & Data Core Lab",
-      "name": "High Tension Laboratory (JU Gate 1 Approach)",
+      "role": "Signal Processing Laboratory (Prajukti Bhavan)",
+      "name": "Signal Processing Laboratory — Prajukti Bhavan",
       "ring": "Center",
-      "compass": "S",
-      "east_m": -52.2,
-      "north_m": -117.6,
-      "radius_m": 18.0,
-      "dist_from_ju_m": 128.7,
-      "groundRoad": "Raja Subodh Chandra Mullick Road",
+      "compass": "N",
+      "east_m": 26.0,
+      "north_m": 48.0,
+      "radius_m": 20.0,
+      "dist_from_ju_m": 51.0,
+      "groundRoad": "Gate 2 Grand Avenue (Jadavpur University)",
       "highway": "primary",
-      "roadEdge": 58831,
-      "sourceType": "OSM Point + Hero Bldg",
+      "roadEdge": 53028,
+      "sourceType": "OSM Gate 2 + Campus Hero Bldg (Doeacc Society / Prayukti Bhavan)",
+      "approximate": false
+    },
+    {
+      "id": "professor_sen_home",
+      "role": "Professor Sen Rescue Pickup",
+      "name": "Professor Sen's Residence (Bijoygarh)",
+      "ring": "Ring A",
+      "compass": "SW",
+      "east_m": -919.5,
+      "north_m": -895.0,
+      "radius_m": 18.0,
+      "dist_from_ju_m": 1283.2,
+      "groundRoad": "Bijoygarh Main Road & Graham Road Junction (near Bijoygarh College)",
+      "highway": "residential",
+      "roadEdge": 8214,
+      "sourceType": "OSM Building B99144 + Verified Junction Node 1334691824 (Edge 8214)",
       "approximate": false
     },
     {
@@ -172,18 +204,18 @@
     },
     {
       "id": "anchor_1_central_park",
-      "role": "Anchor Spire 1 (Far East Open Ground)",
-      "name": "Central Park Open Ground (East)",
-      "ring": "Ring C",
-      "compass": "E",
-      "east_m": 3602.8,
-      "north_m": -780.9,
+      "role": "Anchor Spire 1 (South City School Relay)",
+      "name": "South City International School (Anchor Relay)",
+      "ring": "South City",
+      "compass": "NW",
+      "east_m": -870.9,
+      "north_m": 399.7,
       "radius_m": 18.0,
-      "dist_from_ju_m": 3686.5,
+      "dist_from_ju_m": 958.2,
       "groundRoad": "residential",
       "highway": "residential",
-      "roadEdge": 21469,
-      "sourceType": "OSM Park",
+      "roadEdge": 11846,
+      "sourceType": "OSM Point + Bldg",
       "approximate": false
     },
     {
@@ -220,18 +252,18 @@
     },
     {
       "id": "anchor_2_acharya_roy",
-      "role": "Anchor Spire 2 (Far South Open Ground)",
-      "name": "Acharya Roy Park (Garia South)",
-      "ring": "Ring C",
+      "role": "Anchor Spire 2 (Jadavpur 8B Relay)",
+      "name": "Jadavpur 8B Bus Terminal (Anchor Relay)",
+      "ring": "Jadavpur",
       "compass": "S",
-      "east_m": 597.0,
-      "north_m": -3583.2,
+      "east_m": -65.8,
+      "north_m": -108.4,
       "radius_m": 18.0,
-      "dist_from_ju_m": 3632.6,
-      "groundRoad": "residential",
-      "highway": "residential",
-      "roadEdge": 31615,
-      "sourceType": "OSM Park",
+      "dist_from_ju_m": 126.8,
+      "groundRoad": "Raja Subodh Chandra Mullick Road",
+      "highway": "primary",
+      "roadEdge": 42565,
+      "sourceType": "OSM Point",
       "approximate": false
     },
     {
@@ -301,57 +333,173 @@
   ],
   "missions": [
     {
-      "id": "M01",
-      "act": "Prologue",
-      "title": "Morning Check-In",
-      "roleSummary": "Report from Camp Gate to Supply Terminal (Jadavpur 8B Bus Terminal)",
-      "roleFirst": "Report from Camp Gate to Supply Terminal",
-      "targetLocationName": "Jadavpur 8B Bus Terminal",
-      "startLocationId": "ju_gate_3",
-      "targetLocationId": "jadavpur_8b",
+      "id": "M01_RESCUE_SEN",
+      "act": "ACT 1 • THE SKY BREAKS",
+      "title": "Rescue Professor Sen",
+      "storyReason": "Moments after the 8:12 AM sky fracture, Prof. Sen's emergency call from Bijoygarh cuts out as cellular networks collapse.",
+      "description": "Reach Professor Sen's residence in the Bijoygarh College residential area before the local collapse worsens, bring him aboard, and transport him to the Signal Processing Laboratory in Prajukti Bhavan.",
+      "objectiveType": "rescue_escort",
+      "isMajor": true,
+      "target": "professor_sen_home",
+      "radius": 20,
+      "timeLimitSec": 240,
+      "passengersDelta": 1,
+      "rewards": {
+        "passengers": 1,
+        "unlock": "Signal Lab Access"
+      },
+      "upgradeUnlocked": "Signal Lab Access",
+      "nextMission": "M02_THE_LAST_LOCAL",
+      "nextTeaser": "Next: M02 — The Last Local (Jadavpur Railway Station).",
+      "linkedDialogue": "DLG_M01_START",
+      "linkedEvents": [
+        "BEAT_M01_BIJOYGARH_TREE",
+        "BEAT_M01_BIJOYGARH_STRIKE",
+        "BEAT_M01_BIJOYGARH_FLEE"
+      ],
       "speedProfile": "CITY",
-      "tutorialOrFirstRescue": true,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 286.1,
-      "directDriveDistM": 299.2,
-      "routedDriveDistM": 299.2,
-      "timeAt40KmhMin": 0.45,
-      "eventBeatIds": [],
-      "controlBrief": "Control: 'Report from Camp Gate to Supply Terminal — target Jadavpur 8B Bus Terminal (0.30 km ahead).'"
+      "steps": [
+        {
+          "id": "M01_S1",
+          "type": "go_to",
+          "text": "Drive to Professor Sen's residence in Bijoygarh",
+          "hint": "Follow GPS southwest to Bijoygarh Main Rd (inside the Veil). Clear fallen obstacles with Winch (Hold E in car).",
+          "markerRole": "Professor Sen's Residence (Bijoygarh)",
+          "target": "professor_sen_home",
+          "radius": 24,
+          "dialogueOnStart": "DLG_M01_START",
+          "dialogueOnComplete": "",
+          "cameraReveal": true
+        },
+        {
+          "id": "M01_S2",
+          "type": "interact_npc",
+          "text": "Contact Professor Sen outside his house (Press E)",
+          "hint": "Stop near Prof. Sen by the veranda and press E to contact him and board.",
+          "markerRole": "Professor Sen",
+          "target": "professor_sen_home",
+          "npcId": "prof_sen",
+          "radius": 18,
+          "dialogueOnStart": "",
+          "dialogueOnComplete": "DLG_M01_SEN_CONTACT",
+          "cameraReveal": false
+        },
+        {
+          "id": "M01_S3",
+          "type": "deliver",
+          "text": "Take Professor Sen to Signal Processing Laboratory (Prajukti Bhavan)",
+          "hint": "Drive back north to Jadavpur University Gate 2 and enter Prajukti Bhavan forecourt.",
+          "markerRole": "Signal Processing Laboratory (Prajukti Bhavan)",
+          "target": "high_tension_lab",
+          "npcId": "prof_sen",
+          "radius": 22,
+          "dialogueOnStart": "",
+          "dialogueOnComplete": "DLG_M01_LAB_ARRIVAL",
+          "cameraReveal": true
+        }
+      ]
     },
     {
-      "id": "M02",
-      "act": "Act 1: The Fall",
-      "title": "Station Strike (Climax 1)",
-      "roleSummary": "Respond to Rail Station Derailment & Rescue with Mira (Jadavpur Railway Station)",
-      "roleFirst": "Respond to Rail Station Derailment & Rescue with Mira",
-      "targetLocationName": "Jadavpur Railway Station",
-      "startLocationId": "jadavpur_8b",
-      "targetLocationId": "jadavpur_station",
-      "speedProfile": "SPORT",
-      "tutorialOrFirstRescue": true,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 409.2,
-      "directDriveDistM": 560.1,
-      "routedDriveDistM": 560.1,
-      "timeAt40KmhMin": 0.84,
-      "eventBeatIds": [],
-      "controlBrief": "Control: 'Respond to Rail Station Derailment & Rescue with Mira — target Jadavpur Railway Station (0.56 km ahead).'"
+      "id": "M02_THE_LAST_LOCAL",
+      "act": "ACT 1 • THE LAST LOCAL",
+      "title": "The Last Local",
+      "storyReason": "Prof. Sen isolates a repeating pattern linking yesterday's readings and the sky fracture; Jadavpur Railway Station holds a backup signal recorder.",
+      "description": "Reach Jadavpur Railway Station, rescue stranded passengers from the damaged local train, recover the backup signal recording, and return to JU Gate 3 Shelter.",
+      "objectiveType": "rescue_escort",
+      "isMajor": true,
+      "target": "jadavpur_station",
+      "radius": 24,
+      "timeLimitSec": 330,
+      "passengersDelta": 0,
+      "rewards": {
+        "passengers": 3,
+        "unlock": "M03 — Breaking Roads"
+      },
+      "upgradeUnlocked": "M03 — Breaking Roads Unlocked",
+      "nextMission": "M03",
+      "nextTeaser": "Next: M03 ? the nearby relief network needs one safe route.",
+      "linkedDialogue": "DLG_M02_LAB_DISCOVERY",
+      "linkedEvents": [
+        "BEAT_M02_APPROACH_BRANCHES",
+        "BEAT_M02_ESCAPE_FLYBY",
+        "BEAT_M02_ESCAPE_STRIKE"
+      ],
+      "speedProfile": "CITY",
+      "steps": [
+        {
+          "id": "M02_S1",
+          "type": "go_to",
+          "text": "Reach Jadavpur Railway Station",
+          "hint": "Follow GPS east to the station forecourt. Use Winch (Hold E in car) on fallen branches.",
+          "markerRole": "Rail Station Rescue / Climax 1 & 3",
+          "target": "jadavpur_station",
+          "radius": 26,
+          "dialogueOnStart": "",
+          "dialogueOnComplete": "DLG_M02_STATION_ARRIVE",
+          "cameraReveal": true
+        },
+        {
+          "id": "M02_S2",
+          "type": "station_rescue",
+          "text": "Exit car: Open gate, treat injured commuter with Mira & evacuate train",
+          "hint": "Press E near car to exit -> E on jammed gate -> E to have Mira treat injured -> E by train.",
+          "markerRole": "Rail Station Rescue / Climax 1 & 3",
+          "target": "jadavpur_station_control",
+          "radius": 45,
+          "dialogueOnStart": "",
+          "dialogueOnComplete": "DLG_M02_PASSENGERS_TREATED",
+          "cameraReveal": false
+        },
+        {
+          "id": "M02_S3",
+          "type": "download_signal",
+          "text": "Hold E at Station Signal Control Console to download recording (8s)",
+          "hint": "Approach the backup signal recorder on Platform 1 and HOLD E for 8 seconds.",
+          "markerRole": "Jadavpur Station Signal Control",
+          "target": "jadavpur_station_control",
+          "radius": 18,
+          "dialogueOnStart": "",
+          "dialogueOnComplete": "DLG_M02_SIGNAL_DOWNLOADED",
+          "cameraReveal": false
+        },
+        {
+          "id": "M02_S4",
+          "type": "deliver",
+          "text": "Return to Jadavpur University Gate 3 Emergency Shelter",
+          "hint": "Board the car with rescued passengers and return northwest through JU Gate 3.",
+          "markerRole": "Safe Haven / Mechanic Bay",
+          "target": "ju_shelter",
+          "radius": 20,
+          "dialogueOnStart": "DLG_M02_ESCAPE_START",
+          "dialogueOnComplete": "",
+          "cameraReveal": true
+        }
+      ]
     },
     {
       "id": "M03",
-      "act": "Act 1: The Fall",
-      "title": "Drone Pursuit Evade",
-      "roleSummary": "Evade Scout Drones via Northern Lanes to Safe Haven Shelter (JU Gate Emergency Shelter)",
-      "roleFirst": "Evade Scout Drones via Northern Lanes to Safe Haven Shelter",
-      "targetLocationName": "JU Gate Emergency Shelter",
-      "startLocationId": "jadavpur_station",
-      "targetLocationId": "ju_shelter",
+      "act": "ACT 2 ? THE LOCAL RELIEF NETWORK",
+      "title": "The Jadavpur Relief Run",
+      "storyReason": "The station recording is safe, but the people rescued from the last local still need a route to medical care. Mira asks Ramesh to lead one compact convoy from the Gate 3 shelter to KPC, then bring its student radio link to the school shelter.",
+      "description": "Escort the relief convoy from the JU shelter to nearby KPC Hospital, then connect the South City school shelter to the same radio network.",
+      "objectiveType": "escort",
+      "isMajor": true,
+      "startLocationId": "ju_shelter",
+      "target": "south_city_school",
+      "radius": 20,
+      "timeLimitSec": 360,
+      "rewards": {
+        "unlock": "Resistance Radio"
+      },
+      "upgradeUnlocked": "Resistance Radio",
+      "nextMission": "M08",
+      "nextTeaser": "Next: M08 ? Sen can now compare the clean station signal with the sky-fracture readings.",
+      "linkedEvents": [
+        "BEAT_001",
+        "BEAT_002"
+      ],
       "speedProfile": "SPORT",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": true,
+      "linkedDialogue": "DLG_M03_RESISTANCE",
       "blockedEdges": [
         9324,
         12229,
@@ -369,367 +517,192 @@
         58825,
         58828
       ],
-      "straightDistM": 596.9,
-      "directDriveDistM": 795.7,
-      "routedDriveDistM": 2036.6,
-      "timeAt40KmhMin": 3.05,
-      "eventBeatIds": [
-        "BEAT_001",
-        "BEAT_002"
+      "steps": [
+        {
+          "id": "M03_S1",
+          "type": "go_to",
+          "text": "Lead the relief convoy to nearby KPC Hospital",
+          "hint": "Drive the short southern road to KPC, then continue to the nearby school shelter. Both stops build one local relief network.",
+          "target": "kpc_hospital",
+          "radius": 24,
+          "cameraReveal": true
+        },
+        {
+          "id": "M03_S2",
+          "type": "go_to",
+          "text": "Bring the school radio link to South City shelter",
+          "hint": "Continue to the nearby school shelter. Its student radio will connect the hospital, school, and JU shelter into one local network.",
+          "target": "south_city_school",
+          "radius": 24,
+          "cameraReveal": true
+        }
       ],
-      "controlBrief": "Control: 'Evade Scout Drones via Northern Lanes to Safe Haven Shelter — target JU Gate Emergency Shelter (2.04 km ahead).'"
-    },
-    {
-      "id": "M04",
-      "act": "Act 2: Breaking Roads",
-      "title": "Convoy Escort South-West",
-      "roleSummary": "Escort 8B Bus past Bijoygarh & Pallishree to Ring B Southern Hospital (Shree Guru Sangha Hospital (Naktala/Bansdroni Corridor))",
-      "roleFirst": "Escort 8B Bus past Bijoygarh & Pallishree to Ring B Southern Hospital",
-      "targetLocationName": "Shree Guru Sangha Hospital (Naktala/Bansdroni Corridor)",
-      "startLocationId": "jadavpur_8b",
-      "targetLocationId": "ring_b_hospital",
-      "speedProfile": "CITY",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 2426.3,
-      "directDriveDistM": 2830.0,
-      "routedDriveDistM": 2830.0,
-      "timeAt40KmhMin": 4.24,
-      "eventBeatIds": [
-        "BEAT_003",
-        "BEAT_004",
-        "BEAT_005"
-      ],
-      "controlBrief": "Control: 'Escort 8B Bus past Bijoygarh & Pallishree to Ring B Southern Hospital — target Shree Guru Sangha Hospital (Naktala/Bansdroni Corridor) (2.83 km ahead).'"
-    },
-    {
-      "id": "M05",
-      "act": "Act 2: Breaking Roads",
-      "title": "Medical Triage Extraction",
-      "roleSummary": "Deploy from Southern Hospital to Regional Medical Hub (Skitter Combat) (KPC Medical College & Hospital)",
-      "roleFirst": "Deploy from Southern Hospital to Regional Medical Hub (Skitter Combat)",
-      "targetLocationName": "KPC Medical College & Hospital",
-      "startLocationId": "ring_b_hospital",
-      "targetLocationId": "kpc_hospital",
-      "speedProfile": "SPORT",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 2187.7,
-      "directDriveDistM": 2567.1,
-      "routedDriveDistM": 2567.1,
-      "timeAt40KmhMin": 3.85,
-      "eventBeatIds": [
-        "BEAT_006",
-        "BEAT_007",
-        "BEAT_008"
-      ],
-      "controlBrief": "Control: 'Deploy from Southern Hospital to Regional Medical Hub (Skitter Combat) — target KPC Medical College & Hospital (2.57 km ahead).'"
-    },
-    {
-      "id": "M06",
-      "act": "Act 2: Breaking Roads",
-      "title": "NW School & Crowd Rescue",
-      "roleSummary": "Detour via Golf Green to North-West School & Mall Crowd Hub (South City International School)",
-      "roleFirst": "Detour via Golf Green to North-West School & Mall Crowd Hub",
-      "targetLocationName": "South City International School",
-      "startLocationId": "kpc_hospital",
-      "targetLocationId": "south_city_school",
-      "speedProfile": "SPORT",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": true,
-      "blockedEdges": [
-        11641,
-        11904,
-        11918,
-        11937,
-        12013,
-        12018,
-        12182,
-        12187,
-        12191,
-        12211
-      ],
-      "straightDistM": 1184.1,
-      "directDriveDistM": 1550.2,
-      "routedDriveDistM": 1854.7,
-      "timeAt40KmhMin": 2.78,
-      "eventBeatIds": [
-        "BEAT_009",
-        "BEAT_010"
-      ],
-      "controlBrief": "Control: 'Detour via Golf Green to North-West School & Mall Crowd Hub — target South City International School (1.85 km ahead).'"
-    },
-    {
-      "id": "M07",
-      "act": "Act 2: Breaking Roads",
-      "title": "Flyover Collapse (Climax 2)",
-      "roleSummary": "Cross Elevated Flyover Under Drone Attack & Clear Gap Jump (Dhakuria Flyover North Touchdown (Gariahat Rd))",
-      "roleFirst": "Cross Elevated Flyover Under Drone Attack & Clear Gap Jump",
-      "targetLocationName": "Dhakuria Flyover North Touchdown (Gariahat Rd)",
-      "startLocationId": "south_city_school",
-      "targetLocationId": "dhakuria_flyover_north",
-      "speedProfile": "TURBO",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 1556.1,
-      "directDriveDistM": 1928.6,
-      "routedDriveDistM": 1928.6,
-      "timeAt40KmhMin": 2.89,
-      "eventBeatIds": [
-        "BEAT_011",
-        "BEAT_012"
-      ],
-      "controlBrief": "Control: 'Cross Elevated Flyover Under Drone Attack & Clear Gap Jump — target Dhakuria Flyover North Touchdown (Gariahat Rd) (1.93 km ahead).'"
+      "storyDeck": "m03_breaking_roads"
     },
     {
       "id": "M08",
-      "act": "Act 3: The Signal",
-      "title": "Retrieve Jammer Blueprint",
-      "roleSummary": "Return South via Selimpur & Jodhpur Park to High Tension Research Lab (High Tension Laboratory (JU Gate 1 Approach))",
-      "roleFirst": "Return South via Selimpur & Jodhpur Park to High Tension Research Lab",
-      "targetLocationName": "High Tension Laboratory (JU Gate 1 Approach)",
-      "startLocationId": "dhakuria_flyover_north",
-      "targetLocationId": "high_tension_lab",
-      "speedProfile": "SPORT",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 2048.2,
-      "directDriveDistM": 2105.9,
-      "routedDriveDistM": 2105.9,
-      "timeAt40KmhMin": 3.16,
-      "eventBeatIds": [
-        "BEAT_013",
+      "act": "ACT 3 ? READ THE VEIL",
+      "title": "The Unanswered Signal",
+      "storyReason": "The station recorder and the school relay now carry the same impossible echo. At Prajukti Bhavan, Sen identifies three synchronized Anchors sustaining the Veil. A second pulse answers them, but it is not Kael-Vor?s fleet code.",
+      "description": "Return to the JU Signal Lab and help Professor Sen identify the three Anchors and the unknown answering signal.",
+      "objectiveType": "investigate",
+      "isMajor": true,
+      "startLocationId": "south_city_school",
+      "target": "high_tension_lab",
+      "radius": 22,
+      "timeLimitSec": 240,
+      "rewards": {
+        "unlock": "Anchor Phase Map"
+      },
+      "upgradeUnlocked": "Anchor Phase Map",
+      "nextMission": "M16",
+      "nextTeaser": "Next: M16 ? the students have one chance to transmit through the Veil.",
+      "linkedEvents": [
         "BEAT_014"
       ],
-      "controlBrief": "Control: 'Return South via Selimpur & Jodhpur Park to High Tension Research Lab — target High Tension Laboratory (JU Gate 1 Approach) (2.11 km ahead).'"
-    },
-    {
-      "id": "M09",
-      "act": "Act 3: The Signal",
-      "title": "Rail Platform Rescue (Climax 3)",
-      "roleSummary": "Detour Around Collapsed Crossing to Free Mira at Rail Station (Jadavpur Railway Station)",
-      "roleFirst": "Detour Around Collapsed Crossing to Free Mira at Rail Station",
-      "targetLocationName": "Jadavpur Railway Station",
-      "startLocationId": "high_tension_lab",
-      "targetLocationId": "jadavpur_station",
       "speedProfile": "SPORT",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": true,
-      "blockedEdges": [
-        131,
-        158
+      "steps": [
+        {
+          "id": "M08_S1",
+          "type": "go_to",
+          "text": "Bring the clean relay recording to Prajukti Bhavan",
+          "hint": "Drive north to Sen?s Signal Processing Lab. The recording ties the station, school, and Veil pulses together.",
+          "target": "high_tension_lab",
+          "radius": 22,
+          "cameraReveal": true
+        },
+        {
+          "id": "M08_S2",
+          "type": "retrieve",
+          "text": "Press E at Sen?s console to reveal the three Anchors",
+          "hint": "Sen?s comparison explains what is trapping Kolkata and why the second signal matters.",
+          "target": "high_tension_lab",
+          "radius": 22,
+          "dialogueOnComplete": "DLG_M08_SIGNAL_DISCOVERY"
+        }
       ],
-      "straightDistM": 393.9,
-      "directDriveDistM": 486.9,
-      "routedDriveDistM": 1924.4,
-      "timeAt40KmhMin": 2.89,
-      "eventBeatIds": [
-        "BEAT_015",
-        "BEAT_016"
-      ],
-      "controlBrief": "Control: 'Detour Around Collapsed Crossing to Free Mira at Rail Station — target Jadavpur Railway Station (1.92 km ahead).'"
-    },
-    {
-      "id": "M10",
-      "act": "Act 3: The Signal",
-      "title": "Eastern Breach Relay",
-      "roleSummary": "Punch East past Santoshpur to Clear Eastern Relay Hub (Pally Mangal (Santoshpur East))",
-      "roleFirst": "Punch East past Santoshpur to Clear Eastern Relay Hub",
-      "targetLocationName": "Pally Mangal (Santoshpur East)",
-      "startLocationId": "jadavpur_station",
-      "targetLocationId": "pally_mangal_east",
-      "speedProfile": "SPORT",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 1190.1,
-      "directDriveDistM": 2682.6,
-      "routedDriveDistM": 2682.6,
-      "timeAt40KmhMin": 4.02,
-      "eventBeatIds": [
-        "BEAT_017",
-        "BEAT_018",
-        "BEAT_019"
-      ],
-      "controlBrief": "Control: 'Punch East past Santoshpur to Clear Eastern Relay Hub — target Pally Mangal (Santoshpur East) (2.68 km ahead).'"
-    },
-    {
-      "id": "M11",
-      "act": "Act 3: The Signal",
-      "title": "Anchor 1 Assault",
-      "roleSummary": "Strike Anchor Spire 1 at Far East Open Ground (Ring C) (Central Park Open Ground (East))",
-      "roleFirst": "Strike Anchor Spire 1 at Far East Open Ground (Ring C)",
-      "targetLocationName": "Central Park Open Ground (East)",
-      "startLocationId": "pally_mangal_east",
-      "targetLocationId": "anchor_1_central_park",
-      "speedProfile": "SPORT",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 2131.4,
-      "directDriveDistM": 2507.8,
-      "routedDriveDistM": 2507.8,
-      "timeAt40KmhMin": 3.76,
-      "eventBeatIds": [
-        "BEAT_020",
-        "BEAT_021",
-        "BEAT_022"
-      ],
-      "controlBrief": "Control: 'Strike Anchor Spire 1 at Far East Open Ground (Ring C) — target Central Park Open Ground (East) (2.51 km ahead).'"
-    },
-    {
-      "id": "M12",
-      "act": "Act 3: The Signal",
-      "title": "Bypass Flank Transit",
-      "roleSummary": "Drop South-East to Bypass Staging Corridor (Ring B SE) (Satyajit Ray Metro Corridor (EM Bypass))",
-      "roleFirst": "Drop South-East to Bypass Staging Corridor (Ring B SE)",
-      "targetLocationName": "Satyajit Ray Metro Corridor (EM Bypass)",
-      "startLocationId": "anchor_1_central_park",
-      "targetLocationId": "satyajit_ray_se",
-      "speedProfile": "TURBO",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 1525.8,
-      "directDriveDistM": 1950.1,
-      "routedDriveDistM": 1950.1,
-      "timeAt40KmhMin": 2.93,
-      "eventBeatIds": [
-        "BEAT_023",
-        "BEAT_024"
-      ],
-      "controlBrief": "Control: 'Drop South-East to Bypass Staging Corridor (Ring B SE) — target Satyajit Ray Metro Corridor (EM Bypass) (1.95 km ahead).'"
-    },
-    {
-      "id": "M13",
-      "act": "Act 3: The Signal",
-      "title": "Southern Fracture Crossing",
-      "roleSummary": "Push to Southern Bypass Fracture Chokepoint (Ring C SE) (Block G Park (Panchasayar / Patuli))",
-      "roleFirst": "Push to Southern Bypass Fracture Chokepoint (Ring C SE)",
-      "targetLocationName": "Block G Park (Panchasayar / Patuli)",
-      "startLocationId": "satyajit_ray_se",
-      "targetLocationId": "block_g_park_se",
-      "speedProfile": "SPORT",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 1844.2,
-      "directDriveDistM": 2087.1,
-      "routedDriveDistM": 2087.1,
-      "timeAt40KmhMin": 3.13,
-      "eventBeatIds": [
-        "BEAT_025",
-        "BEAT_026"
-      ],
-      "controlBrief": "Control: 'Push to Southern Bypass Fracture Chokepoint (Ring C SE) — target Block G Park (Panchasayar / Patuli) (2.09 km ahead).'"
-    },
-    {
-      "id": "M14",
-      "act": "Act 3: The Signal",
-      "title": "Anchor 2 Heavy Armor",
-      "roleSummary": "Destroy Anchor Spire 2 vs Walkers at Far South Park (Ring C) (Acharya Roy Park (Garia South))",
-      "roleFirst": "Destroy Anchor Spire 2 vs Walkers at Far South Park (Ring C)",
-      "targetLocationName": "Acharya Roy Park (Garia South)",
-      "startLocationId": "block_g_park_se",
-      "targetLocationId": "anchor_2_acharya_roy",
-      "speedProfile": "SPORT",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 1337.9,
-      "directDriveDistM": 1739.1,
-      "routedDriveDistM": 1739.1,
-      "timeAt40KmhMin": 2.61,
-      "eventBeatIds": [
-        "BEAT_027"
-      ],
-      "controlBrief": "Control: 'Destroy Anchor Spire 2 vs Walkers at Far South Park (Ring C) — target Acharya Roy Park (Garia South) (1.74 km ahead).'"
-    },
-    {
-      "id": "M15",
-      "act": "Act 3: The Signal",
-      "title": "South-West Push",
-      "roleSummary": "Break Westward into South-West Relay Sector (Ring B SW) (Bansdroni Sarat Sangha (NSC Bose Rd))",
-      "roleFirst": "Break Westward into South-West Relay Sector (Ring B SW)",
-      "targetLocationName": "Bansdroni Sarat Sangha (NSC Bose Rd)",
-      "startLocationId": "anchor_2_acharya_roy",
-      "targetLocationId": "bansdroni_sw",
-      "speedProfile": "SPORT",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 2188.6,
-      "directDriveDistM": 2259.5,
-      "routedDriveDistM": 2259.5,
-      "timeAt40KmhMin": 3.39,
-      "eventBeatIds": [
-        "BEAT_028",
-        "BEAT_029"
-      ],
-      "controlBrief": "Control: 'Break Westward into South-West Relay Sector (Ring B SW) — target Bansdroni Sarat Sangha (NSC Bose Rd) (2.26 km ahead).'"
+      "storyDeck": "m08_unanswered_signal"
     },
     {
       "id": "M16",
-      "act": "Act 3: The Signal",
-      "title": "Western Perimeter Rally",
-      "roleSummary": "Advance North-West via Azadgarh & Golf Green Approach (Ring A SW) (Azadgarh Sebak Sangha (Tollygunge/Golf Green))",
-      "roleFirst": "Advance North-West via Azadgarh & Golf Green Approach (Ring A SW)",
-      "targetLocationName": "Azadgarh Sebak Sangha (Tollygunge/Golf Green)",
-      "startLocationId": "bansdroni_sw",
-      "targetLocationId": "azadgarh_sw",
+      "act": "ACT 4 ? ANSWER & ESCAPE",
+      "title": "The Signal Beyond the Veil",
+      "storyReason": "The student engineering, computing, and medical teams assemble Sen?s transmitter at the JU lab. Their narrow counter-frequency will shut down the first two Anchors remotely and open one temporary breach. The unknown signal may answer, but nobody knows who sent it.",
+      "description": "At Prajukti Bhavan, hold the student-built transmitter steady while Sen sends the calibrated counter-frequency.",
+      "objectiveType": "interact",
+      "startLocationId": "high_tension_lab",
+      "target": "high_tension_lab",
+      "radius": 22,
+      "timeLimitSec": 180,
+      "rewards": {
+        "unlock": "Veil-Breach Transmitter"
+      },
+      "upgradeUnlocked": "Veil-Breach Transmitter",
+      "nextMission": "M17",
+      "nextTeaser": "Next: M17 ? the Harvester still guards the last Anchor at South City.",
+      "linkedEvents": [],
       "speedProfile": "SPORT",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 1424.4,
-      "directDriveDistM": 1710.7,
-      "routedDriveDistM": 1710.7,
-      "timeAt40KmhMin": 2.57,
-      "eventBeatIds": [
-        "BEAT_030"
+      "steps": [
+        {
+          "id": "M16_S1",
+          "type": "go_to",
+          "text": "Reach the assembled transmitter in Prajukti Bhavan",
+          "hint": "The student teams are ready at the lab. Stop by the transmitter to begin the send.",
+          "target": "high_tension_lab",
+          "radius": 22,
+          "cameraReveal": true
+        },
+        {
+          "id": "M16_S2",
+          "type": "activate_relay",
+          "text": "Press E to send the counter-frequency",
+          "hint": "Sen times the pulse. The student teams use it to disable Anchors One and Two and open the escape breach.",
+          "target": "high_tension_lab",
+          "radius": 26,
+          "dialogueOnComplete": "DLG_M16_RESPONSE"
+        }
       ],
-      "controlBrief": "Control: 'Advance North-West via Azadgarh & Golf Green Approach (Ring A SW) — target Azadgarh Sebak Sangha (Tollygunge/Golf Green) (1.71 km ahead).'"
+      "storyDeck": "m16_student_transmitter"
     },
     {
       "id": "M17",
-      "act": "Act 3: The Signal",
-      "title": "Harvester Showdown (Climax 4)",
-      "roleSummary": "Confront Anchor 3 & Giant Harvester at North-West Boss Arena (South City Mall / INOX Arena)",
-      "roleFirst": "Confront Anchor 3 & Giant Harvester at North-West Boss Arena",
-      "targetLocationName": "South City Mall / INOX Arena",
-      "startLocationId": "azadgarh_sw",
-      "targetLocationId": "anchor_3_south_city",
-      "speedProfile": "SPORT",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": false,
-      "blockedEdges": [],
-      "straightDistM": 1662.6,
-      "directDriveDistM": 2555.4,
-      "routedDriveDistM": 2555.4,
-      "timeAt40KmhMin": 3.83,
-      "eventBeatIds": [
+      "act": "ACT 4 ? ANSWER & ESCAPE",
+      "title": "The Last Anchor",
+      "storyReason": "The remote pulse disables two Anchors, but the Harvester protects the third at South City. The student team draws its shield toward them while Sen holds the counter-frequency; Ramesh must reach the exposed relay and end the Veil.",
+      "description": "Drive to the South City Harvester, get out of the car, expose its shield relay, and collapse the final Anchor.",
+      "objectiveType": "boss_assault",
+      "isMajor": true,
+      "startLocationId": "high_tension_lab",
+      "target": "anchor_3_south_city",
+      "radius": 28,
+      "timeLimitSec": 360,
+      "rewards": {
+        "unlock": "Veil Fractured"
+      },
+      "upgradeUnlocked": "Veil Fractured",
+      "nextMission": "M18",
+      "nextTeaser": "Next: M18 ? lead the survivors the short distance to the 8B breach.",
+      "linkedEvents": [
         "BEAT_031",
-        "BEAT_032",
-        "BEAT_033"
+        "BEAT_032"
       ],
-      "controlBrief": "Control: 'Confront Anchor 3 & Giant Harvester at North-West Boss Arena — target South City Mall / INOX Arena (2.56 km ahead).'"
+      "speedProfile": "SPORT",
+      "steps": [
+        {
+          "id": "M17_S1",
+          "type": "go_to",
+          "text": "Reach the Harvester arena at South City",
+          "hint": "The last Anchor is under the Harvester. Pull up near the student team; the relay must be handled on foot.",
+          "target": "anchor_3_south_city",
+          "radius": 28,
+          "cameraReveal": true,
+          "dialogueOnComplete": "DLG_M17_APPROACH"
+        },
+        {
+          "id": "M17_S2",
+          "type": "boss_strike",
+          "text": "Get out and press E at the exposed shield relay",
+          "hint": "Leave the car and approach the relay on foot while the students draw the Harvester?s shield away.",
+          "target": "anchor_3_south_city",
+          "radius": 34,
+          "dialogueOnComplete": "DLG_M17_SHIELD_BREAK"
+        },
+        {
+          "id": "M17_S3",
+          "type": "anchor_assault",
+          "text": "Press E to collapse the final Anchor",
+          "hint": "Stay on foot beside the exposed phase lock. Sen?s counter-frequency ends the Veil.",
+          "target": "anchor_3_south_city",
+          "radius": 34,
+          "dialogueOnComplete": "DLG_M17_ANCHOR_DISABLED"
+        }
+      ],
+      "storyDeck": "m17_last_anchor"
     },
     {
       "id": "M18",
-      "act": "Act 4: Last Road Out",
-      "title": "Final Escape Run",
-      "roleSummary": "Outrun Fracture Wave East/North-East at TURBO Speed to Primary Highway Exit (Eastern Metropolitan Bypass North-East Exit)",
-      "roleFirst": "Outrun Fracture Wave East/North-East at TURBO Speed to Primary Highway Exit",
-      "targetLocationName": "Eastern Metropolitan Bypass North-East Exit",
+      "act": "ACT 5 ? LAST ROAD OUT",
+      "title": "Last Road Out",
+      "storyReason": "With all three Anchors disabled, the Veil opens briefly at the Jadavpur 8B bus terminal. Kael-Vor pursues the survivors there. Mira moves the convoy while Sen and the students keep the corridor open.",
+      "description": "Lead the survivors the short local route from South City to the 8B evacuation breach. The Kael-Vor and Vajra confrontation follows.",
+      "objectiveType": "escape",
+      "isMajor": true,
       "startLocationId": "anchor_3_south_city",
-      "targetLocationId": "east_exit_bypass",
+      "target": "jadavpur_8b",
+      "radius": 28,
+      "timeLimitSec": 240,
+      "rewards": {
+        "unlock": "Kolkata Escape"
+      },
+      "upgradeUnlocked": "Kolkata Escape",
+      "nextMission": "",
+      "nextTeaser": "The Veil breaks. The students and survivors reach the dawn.",
+      "linkedEvents": [
+        "BEAT_034",
+        "BEAT_035"
+      ],
       "speedProfile": "TURBO",
-      "tutorialOrFirstRescue": false,
-      "forcedDetour": true,
+      "linkedDialogue": "DLG_M18_ESCAPE",
       "blockedEdges": [
         1082,
         5316,
@@ -740,21 +713,18 @@
         5409,
         10909
       ],
-      "straightDistM": 4346.0,
-      "directDriveDistM": 5892.5,
-      "routedDriveDistM": 6003.8,
-      "timeAt40KmhMin": 9.01,
-      "eventBeatIds": [
-        "BEAT_034",
-        "BEAT_035",
-        "BEAT_036",
-        "BEAT_037",
-        "BEAT_038",
-        "BEAT_039",
-        "BEAT_040",
-        "BEAT_041"
+      "steps": [
+        {
+          "id": "M18_S1",
+          "type": "go_to",
+          "text": "Reach the evacuation breach at Jadavpur 8B",
+          "hint": "Follow the short local route from South City. Keep the survivors together; the final confrontation begins at the breach.",
+          "target": "jadavpur_8b",
+          "radius": 28,
+          "cameraReveal": true
+        }
       ],
-      "controlBrief": "Control: 'Outrun Fracture Wave East/North-East at TURBO Speed to Primary Highway Exit — target Eastern Metropolitan Bypass North-East Exit (6.00 km ahead).'"
+      "storyDeck": "m18_run"
     }
   ]
 }

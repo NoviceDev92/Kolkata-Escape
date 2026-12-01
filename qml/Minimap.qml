@@ -404,7 +404,10 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: minimapUi.toggleFullMapRequested()
+                onClicked: {
+                    if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_select")
+                    minimapUi.toggleFullMapRequested()
+                }
             }
 
             // Live Telemetry Strip inside Minimap (Speed + Live E/N Coords + Dest Distance)
@@ -643,6 +646,7 @@ Item {
                         cursorShape: Qt.CrossCursor
                         onClicked: function(mouse) {
                             if (!minimapSys) return
+                            if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_select")
                             var cx = fullViewport.width * 0.5
                             var cy = fullViewport.height * 0.5
                             var eastM = (mouse.x - cx) / fullViewport.pxPerM
@@ -690,8 +694,13 @@ Item {
                     }
                     MouseArea {
                         anchors.fill: parent
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: if (minimapSys) minimapSys.cancelRoute()
+                        onEntered: if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
+                        onClicked: {
+                            if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_back")
+                            if (minimapSys) minimapSys.cancelRoute()
+                        }
                     }
                 }
 
@@ -748,8 +757,13 @@ Item {
 
                         MouseArea {
                             anchors.fill: parent
+                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: if (minimapSys) minimapSys.setDestinationById(modelData.id)
+                            onEntered: if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
+                            onClicked: {
+                                if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_select")
+                                if (minimapSys) minimapSys.setDestinationById(modelData.id)
+                            }
                         }
                     }
                 }

@@ -39,6 +39,8 @@ Rectangle {
                 Button {
                     text: "Reset View"
                     height: 28
+                    onPressed: if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_select")
+                    onHoveredChanged: if (hovered && typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
                     onClicked: { setupRoot.panEast = 0.0; setupRoot.panNorth = 200.0; setupRoot.mapZoom = 1.0 }
                 }
             }
@@ -168,12 +170,14 @@ Rectangle {
                         if (mouse.button === Qt.RightButton) {
                             draggingPan = false
                         } else if (mouse.button === Qt.LeftButton && setupRoot.raceMgr) {
+                            if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_select")
                             var e = setupRoot.panEast + (mouse.x - mapFrame.width * 0.5) / mapFrame.ppm
                             var n = setupRoot.panNorth - (mouse.y - mapFrame.height * 0.5) / mapFrame.ppm
                             setupRoot.raceMgr.selectStartPin(e, n)
                         }
                     }
                     onWheel: function(wheel) {
+                        if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_slider")
                         var factor = wheel.angleDelta.y > 0 ? 1.18 : 0.85
                         setupRoot.mapZoom = Math.max(0.65, Math.min(4.5, setupRoot.mapZoom * factor))
                         setupCanvas.requestPaint()
@@ -242,7 +246,11 @@ Rectangle {
                         }
                         MouseArea {
                             id: pMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: if (setupRoot.raceMgr) setupRoot.raceMgr.selectPreset(modelData.id)
+                            onClicked: {
+                                if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_select")
+                                if (setupRoot.raceMgr) setupRoot.raceMgr.selectPreset(modelData.id)
+                            }
+                            onEntered: if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
                         }
                     }
                 }
@@ -263,11 +271,15 @@ Rectangle {
                     Button {
                         width: (parent.width - 8) * 0.5
                         text: "Quality: " + (setupRoot.cfg ? setupRoot.cfg.qualityLabel : "MEDIUM")
+                        onPressed: if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_select")
+                        onHoveredChanged: if (hovered && typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
                         onClicked: if (setupRoot.cfg) setupRoot.cfg.cycleQualityPreset()
                     }
                     Button {
                         width: (parent.width - 8) * 0.5
                         text: (setupRoot.cfg && setupRoot.cfg.splitHorizontal) ? "Split: Top/Bottom" : "Split: Left/Right"
+                        onPressed: if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_select")
+                        onHoveredChanged: if (hovered && typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
                         onClicked: if (setupRoot.cfg) setupRoot.cfg.splitHorizontal = !setupRoot.cfg.splitHorizontal
                     }
                 }
@@ -299,6 +311,8 @@ Rectangle {
                     text: "START RACE (3-2-1-GO)"
                     font.pixelSize: 15
                     font.bold: true
+                    onPressed: if (typeof audioManager !== "undefined") audioManager.playMenuSound("countdown_beep")
+                    onHoveredChanged: if (hovered && typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
                     onClicked: if (setupRoot.raceMgr) setupRoot.raceMgr.startRace()
                 }
 
@@ -306,6 +320,8 @@ Rectangle {
                     width: parent.width
                     height: 36
                     text: "Back to Main Menu"
+                    onPressed: if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_back")
+                    onHoveredChanged: if (hovered && typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
                     onClicked: if (setupRoot.raceMgr) setupRoot.raceMgr.exitToMainMenu()
                 }
             }

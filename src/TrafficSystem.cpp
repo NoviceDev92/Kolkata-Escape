@@ -734,11 +734,46 @@ void TrafficSystem::initialize() {
             << kMaxVehicles << "vehicles," << kMaxPedestrians << "pedestrians";
 }
 
+void TrafficSystem::setEmergencyState(int state) {
+    const EmergencyState next = static_cast<EmergencyState>(std::clamp(state, 0, 3));
+    if (m_emergencyState == next) return;
+    m_emergencyState = next;
+    const bool underAttack = (next == AttackBeginning || next == CityUnderAttack);
+    m_panicActive = underAttack;
+
+    if (next == EmergencyNormal || next == EmergencyRecovery) {
+        for (PedAgent &p : m_pedestrians) {
+            if (p.pedState == 2) p.pedState = 0;
+        }
+        for (VehicleAgent &v : m_vehicles) {
+            if (v.vehState != 3) v.vehState = 0;
+            v.pullOffset = 0.0f;
+        }
+    } else {
+        for (int i = 0; i < static_cast<int>(m_pedestrians.size()); ++i) {
+            PedAgent &p = m_pedestrians[i];
+            if (p.active && p.pedState == 0) {
+                p.pedState = 1; // PedFleeing
+                p.shelterTimer = 2.6f + static_cast<float>(i % 7) * 0.65f;
+            }
+        }
+        for (int i = 0; i < static_cast<int>(m_vehicles.size()); ++i) {
+            VehicleAgent &v = m_vehicles[i];
+            if (v.active && v.vehState == 0) {
+                v.vehState = (i % 5 == 0) ? 3 : 1; // 20% disabled, rest brake & pull to curb
+            }
+        }
+    }
+    emit emergencyStateChanged();
+    emit countsChanged();
+}
+
 void TrafficSystem::tick(float dt, float camX, float /*camY*/, float camZ, bool drivingMode) {
     if (!m_initialized) return;
 
     const float clampedDt = std::clamp(dt, 0.0f, 0.06f);
     m_signalClock = std::fmod(m_signalClock + clampedDt, 28.0f);
+    const bool underAttack = (m_emergencyState == AttackBeginning || m_emergencyState == CityUnderAttack);
 
     // In driving mode, reduce ambient traffic to 60 and pedestrians to 60 within 200 m
     const int maxVeh = drivingMode ? 60 : kMaxVehicles;
@@ -749,6 +784,8 @@ void TrafficSystem::tick(float dt, float camX, float /*camY*/, float camZ, bool 
     // 1. Update vehicles
     std::vector<PropInstanceSpec> buckets[6];
     for (int k = 0; k < 6; ++k) buckets[k].reserve(48);
+    int movingVehCount = 0;
+    int stoppedEmergCount = 0;
 
     // Pre-pass: check nearest car ahead on same (arcIdx, dir) for clean headway queueing
     for (int i = 0; i < kMaxVehicles; ++i) {
@@ -759,8 +796,21 @@ void TrafficSystem::tick(float dt, float camX, float /*camY*/, float camZ, bool 
         }
 
         if (!v.active) {
-            spawnVehicleNear(v, camX, camZ, true, m_rng);
-            if (!v.active) continue;
+            if (!underAttack) {
+                spawnVehicleNear(v, camX, camZ, true, m_rng);
+                if (!v.active) continue;
+                v.vehState = 0;
+                v.pullOffset = 0.0f;
+            } else if (m_emergencyState == CityUnderAttack && i < 10) {
+                spawnVehicleNear(v, camX, camZ, false, m_rng);
+                if (!v.active) continue;
+                v.vehState = (i % 4 == 0) ? 3 : 2;
+                v.speed = 0.0f;
+                const RoadArc &sa = m_arcs[v.arcIdx];
+                v.pullOffset = std::max(0.0f, sa.halfWidth * 0.72f - std::min(sa.halfWidth * 0.48f, 2.55f));
+            } else {
+                continue;
+            }
         }
 
         if (v.knocked) {
@@ -805,12 +855,30 @@ void TrafficSystem::tick(float dt, float camX, float /*camY*/, float camZ, bool 
 
         const float dxC = v.x - camX, dzC = v.z - camZ;
         if (dxC * dxC + dzC * dzC > keepSq) {
-            spawnVehicleNear(v, camX, camZ, false, m_rng);
-            if (!v.active) continue;
+            if (!underAttack) {
+                spawnVehicleNear(v, camX, camZ, false, m_rng);
+                if (!v.active) continue;
+                v.vehState = 0;
+                v.pullOffset = 0.0f;
+            } else if (m_emergencyState == CityUnderAttack && i < 10) {
+                spawnVehicleNear(v, camX, camZ, false, m_rng);
+                if (!v.active) continue;
+                v.vehState = (i % 4 == 0) ? 3 : 2;
+                v.speed = 0.0f;
+                const RoadArc &sa = m_arcs[v.arcIdx];
+                v.pullOffset = std::max(0.0f, sa.halfWidth * 0.72f - std::min(sa.halfWidth * 0.48f, 2.55f));
+            } else {
+                v.active = false;
+                continue;
+            }
         }
 
         const RoadArc &arc = m_arcs[v.arcIdx];
         float targetSpeed = v.maxSpeed;
+        if (underAttack) {
+            if (v.vehState == 0) v.vehState = (i % 5 == 0) ? 3 : 1;
+            targetSpeed = 0.0f;
+        }
 
         // Traffic signal slowing near signaled intersection end
         const int exitIdx = (v.dir > 0) ? 1 : 0;
@@ -859,8 +927,12 @@ void TrafficSystem::tick(float dt, float camX, float /*camY*/, float camZ, bool 
         }
 
         // Smooth acceleration / braking
-        const float rate = (targetSpeed < v.speed) ? 12.0f : 5.0f;
+        const float rate = underAttack ? 5.5f : ((targetSpeed < v.speed) ? 12.0f : 5.0f);
         v.speed += (targetSpeed - v.speed) * std::min(1.0f, rate * clampedDt);
+        if (underAttack && v.speed < 0.22f) {
+            v.speed = 0.0f;
+            if (v.vehState == 1) v.vehState = 2; // Pulled over -> Abandoned
+        }
         v.dist += v.speed * static_cast<float>(v.dir) * clampedDt;
 
         // Transition across road graph nodes continuously
@@ -882,15 +954,25 @@ void TrafficSystem::tick(float dt, float camX, float /*camY*/, float camZ, bool 
                 if (!arc.oneway) {
                     v.dir = -v.dir;
                     v.dist = std::clamp(v.dist, 0.5f, std::max(0.5f, arc.length - 0.5f));
-                } else {
+                } else if (!underAttack) {
                     spawnVehicleNear(v, camX, camZ, false, m_rng);
                     if (!v.active) continue;
+                } else {
+                    v.speed = 0.0f;
+                    v.dist = std::clamp(v.dist, 0.5f, std::max(0.5f, arc.length - 0.5f));
                 }
             }
         }
 
         const RoadArc &curArc = m_arcs[v.arcIdx];
-        const float laneOff = std::min(curArc.halfWidth * 0.48f, 2.55f);
+        const float baseLaneOff = std::min(curArc.halfWidth * 0.48f, 2.55f);
+        if (underAttack && (v.vehState == 1 || v.vehState == 2 || v.vehState == 3)) {
+            const float targetPull = std::max(0.0f, curArc.halfWidth * 0.74f - baseLaneOff);
+            v.pullOffset += (targetPull - v.pullOffset) * std::min(1.0f, 1.8f * clampedDt);
+        } else {
+            v.pullOffset *= std::max(0.0f, 1.0f - 2.0f * clampedDt);
+        }
+        const float laneOff = baseLaneOff + v.pullOffset;
         if (sampleArc(v.arcIdx, v.dir, v.dist, laneOff, v.x, v.z, v.yawDeg)) {
             if (m_loader && m_loader->elevationSystem().isInGap(curArc.edgeIndex, v.dist)) {
                 v.active = false;
@@ -902,6 +984,8 @@ void TrafficSystem::tick(float dt, float camX, float /*camY*/, float camZ, bool 
             spec.euler = QVector3D(v.pitchDeg, v.yawDeg, 0.0f);
             spec.color = v.tint;
             buckets[v.kind].push_back(spec);
+            if (v.speed > 0.35f) ++movingVehCount;
+            if (v.vehState == 2 || v.vehState == 3) ++stoppedEmergCount;
         }
     }
 
@@ -919,17 +1003,38 @@ void TrafficSystem::tick(float dt, float camX, float /*camY*/, float camZ, bool 
         }
 
         if (!p.active) {
+            if (underAttack) continue; // Do not respawn normal street pedestrians during attack
             spawnPedNear(p, camX, camZ, m_rng);
             if (!p.active) continue;
+            p.pedState = 0;
         }
         const float dxC = p.x - camX, dzC = p.z - camZ;
         if (dxC * dxC + dzC * dzC > pedKeepSq) {
+            if (underAttack) {
+                p.active = false;
+                continue;
+            }
             spawnPedNear(p, camX, camZ, m_rng);
             if (!p.active) continue;
+            p.pedState = 0;
         }
 
         const RoadArc &arc = m_arcs[p.arcIdx];
-        const float pedMult = m_panicActive ? 1.85f : 1.0f;
+        if (underAttack && p.pedState == 0) {
+            p.pedState = 1;
+            p.shelterTimer = 2.6f + static_cast<float>(i % 7) * 0.65f;
+        }
+        if (underAttack && p.pedState == 1) {
+            p.shelterTimer -= clampedDt;
+            p.lateralOffset = std::min(arc.halfWidth + 2.35f, p.lateralOffset + 1.35f * clampedDt);
+            if (p.shelterTimer <= 0.0f) {
+                p.pedState = 2; // Sheltered inside nearby building entrance
+                p.active = false;
+                ++m_shelteredCount;
+                continue;
+            }
+        }
+        const float pedMult = underAttack ? 2.35f : (m_panicActive ? 1.85f : 1.0f);
         p.dist += p.speed * pedMult * static_cast<float>(p.dir) * clampedDt;
         p.phase += clampedDt * p.speed * pedMult * 5.2f;
         const float minD = std::min(5.5f, arc.length * 0.25f);
@@ -977,6 +1082,8 @@ void TrafficSystem::tick(float dt, float camX, float /*camY*/, float camZ, bool 
 
     m_activeVehicles = totalVeh;
     m_activePedestrians = static_cast<int>(pedSpecs.size());
+    m_stoppedEmergencyCount = stoppedEmergCount;
+    m_movingVehicleCount = movingVehCount;
     m_totalTriangles = tris;
 
     if ((++m_emitCounter % 15) == 0) {

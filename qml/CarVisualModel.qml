@@ -31,6 +31,8 @@ Node {
     readonly property real frontBumperHang: activeCtrl ? activeCtrl.frontBumperHang : 0.0
     readonly property real rearBumperHang: activeCtrl ? activeCtrl.rearBumperHang : 0.0
     readonly property real scuffLvl: activeCtrl ? activeCtrl.scuffLevel : 0.0
+    readonly property real leftDoorDeg: activeCtrl ? activeCtrl.leftDoorDeg : 0.0
+    readonly property real rightDoorDeg: activeCtrl ? activeCtrl.rightDoorDeg : 0.0
 
     // Dial & display textures / materials from Scene
     property PrincipledMaterial speedoDialMat: null
@@ -248,52 +250,146 @@ Node {
             }
         }
 
-        // 2. CABIN & ROOF (1.55m width x 0.5m height x 2.0m length on top, shifted rearward)
+        // 2. CABIN & ROOF (Open interior + hinged doors + pillars so seated driver/passengers are visible)
         Node {
             id: cabinPanelNode
             visible: carRoot.showExteriorBody
 
-            // Left side door / panel node (green in mode 3, dents inward on left impact)
+            // Dark cabin interior floor pan (seats rest visibly above y=0.36)
+            Model {
+                position: Qt.vector3d(0, 0.34, 0.18)
+                scale: Qt.vector3d(0.0150, 0.0004, 0.0188)
+                source: "#Cube"
+                materials: [trimMat]
+                castsShadows: false
+                receivesShadows: true
+            }
+            // Subtle seat bases visible through windows (RHD front + 3 rear positions)
+            Model {
+                position: Qt.vector3d(-0.38, 0.42, 0.08)
+                scale: Qt.vector3d(0.0046, 0.0014, 0.0048)
+                source: "#Cube"
+                materials: [trimMat]
+            }
+            Model {
+                position: Qt.vector3d(0.38, 0.42, 0.08)
+                scale: Qt.vector3d(0.0046, 0.0014, 0.0048)
+                source: "#Cube"
+                materials: [trimMat]
+            }
+            Model {
+                position: Qt.vector3d(0.0, 0.42, 0.72)
+                scale: Qt.vector3d(0.0132, 0.0014, 0.0048)
+                source: "#Cube"
+                materials: [trimMat]
+            }
+
+            // Left side hinged front door (swings outward around A-pillar hinge)
             Node {
                 id: leftPanelNode
-                position: Qt.vector3d(carRoot.leftDmg * 0.24, -carRoot.leftDmg * 0.03, 0)
+                position: Qt.vector3d(-0.785 + carRoot.leftDmg * 0.20, -carRoot.leftDmg * 0.03, -0.45)
                 eulerRotation.z: -carRoot.leftDmg * 11.0
-                eulerRotation.y: carRoot.leftDmg * 6.0
+                eulerRotation.y: -carRoot.leftDoorDeg + carRoot.leftDmg * 6.0
                 Model {
-                    position: Qt.vector3d(-0.785, 0.76, 0.18)
-                    scale: Qt.vector3d(0.0005, 0.0028 * (1.0 - carRoot.leftDmg * 0.14), 0.0190 * (1.0 - carRoot.leftDmg * 0.08))
+                    position: Qt.vector3d(0.0, 0.65, 0.34)
+                    scale: Qt.vector3d(0.0005, 0.0028 * (1.0 - carRoot.leftDmg * 0.14), 0.0068 * (1.0 - carRoot.leftDmg * 0.08))
                     source: "#Cube"
                     materials: [selectMat(paintMat, partDoorsMat)]
                     castsShadows: carRoot.castsShadows
                     receivesShadows: true
                 }
+                Model {
+                    visible: !(carRoot.activeCtrl && carRoot.activeCtrl.leftGlassShattered)
+                    position: Qt.vector3d(0.0, 0.89, 0.35)
+                    scale: Qt.vector3d(0.0003, 0.0028, 0.0062)
+                    source: "#Cube"
+                    materials: [displayMode === 3 ? partDoorsMat : glassMat]
+                    castsShadows: false
+                }
             }
 
-            // Right side door / panel node (green in mode 3, dents inward on right impact)
+            // Right side hinged front driver door (RHD, swings outward around A-pillar hinge)
             Node {
                 id: rightPanelNode
-                position: Qt.vector3d(-carRoot.rightDmg * 0.24, -carRoot.rightDmg * 0.03, 0)
+                position: Qt.vector3d(0.785 - carRoot.rightDmg * 0.20, -carRoot.rightDmg * 0.03, -0.45)
                 eulerRotation.z: carRoot.rightDmg * 11.0
-                eulerRotation.y: -carRoot.rightDmg * 6.0
+                eulerRotation.y: carRoot.rightDoorDeg - carRoot.rightDmg * 6.0
                 Model {
-                    position: Qt.vector3d(0.785, 0.76, 0.18)
-                    scale: Qt.vector3d(0.0005, 0.0028 * (1.0 - carRoot.rightDmg * 0.14), 0.0190 * (1.0 - carRoot.rightDmg * 0.08))
+                    position: Qt.vector3d(0.0, 0.65, 0.34)
+                    scale: Qt.vector3d(0.0005, 0.0028 * (1.0 - carRoot.rightDmg * 0.14), 0.0068 * (1.0 - carRoot.rightDmg * 0.08))
                     source: "#Cube"
                     materials: [selectMat(paintMat, partDoorsMat)]
                     castsShadows: carRoot.castsShadows
                     receivesShadows: true
                 }
+                Model {
+                    visible: !(carRoot.activeCtrl && carRoot.activeCtrl.rightGlassShattered)
+                    position: Qt.vector3d(0.0, 0.89, 0.35)
+                    scale: Qt.vector3d(0.0003, 0.0028, 0.0062)
+                    source: "#Cube"
+                    materials: [displayMode === 3 ? partDoorsMat : glassMat]
+                    castsShadows: false
+                }
             }
 
-            // Cabin solid structure / pillars
+            // Structural painted rear side panels & slim A / B / C pillars (leaves cabin hollow!)
             Model {
-                id: cabinModel
-                position: Qt.vector3d(0, 0.88, 0.18) // shifted slightly rearward (+Z)
-                scale: Qt.vector3d(0.0155, 0.0048, 0.0200) // 1.55 x 0.5 x 2.0 m
+                position: Qt.vector3d(-0.77, 0.65, 0.72)
+                scale: Qt.vector3d(0.0006, 0.0028, 0.0086)
                 source: "#Cube"
                 materials: [selectMat(paintMat, partDoorsMat)]
                 castsShadows: carRoot.castsShadows
                 receivesShadows: true
+            }
+            Model {
+                position: Qt.vector3d(0.77, 0.65, 0.72)
+                scale: Qt.vector3d(0.0006, 0.0028, 0.0086)
+                source: "#Cube"
+                materials: [selectMat(paintMat, partDoorsMat)]
+                castsShadows: carRoot.castsShadows
+                receivesShadows: true
+            }
+            // A-Pillars
+            Model {
+                position: Qt.vector3d(-0.73, 0.90, -0.64)
+                eulerRotation.x: 27.0
+                scale: Qt.vector3d(0.0007, 0.0046, 0.0008)
+                source: "#Cube"
+                materials: [selectMat(trimMat, partDoorsMat)]
+            }
+            Model {
+                position: Qt.vector3d(0.73, 0.90, -0.64)
+                eulerRotation.x: 27.0
+                scale: Qt.vector3d(0.0007, 0.0046, 0.0008)
+                source: "#Cube"
+                materials: [selectMat(trimMat, partDoorsMat)]
+            }
+            // B-Pillars & C-Pillars
+            Model {
+                position: Qt.vector3d(-0.75, 0.89, 0.25)
+                scale: Qt.vector3d(0.0007, 0.0044, 0.0009)
+                source: "#Cube"
+                materials: [selectMat(trimMat, partDoorsMat)]
+            }
+            Model {
+                position: Qt.vector3d(0.75, 0.89, 0.25)
+                scale: Qt.vector3d(0.0007, 0.0044, 0.0009)
+                source: "#Cube"
+                materials: [selectMat(trimMat, partDoorsMat)]
+            }
+            Model {
+                position: Qt.vector3d(-0.73, 0.89, 1.07)
+                eulerRotation.x: -24.0
+                scale: Qt.vector3d(0.0008, 0.0044, 0.0010)
+                source: "#Cube"
+                materials: [selectMat(paintMat, partRearMat)]
+            }
+            Model {
+                position: Qt.vector3d(0.73, 0.89, 1.07)
+                eulerRotation.x: -24.0
+                scale: Qt.vector3d(0.0008, 0.0044, 0.0010)
+                source: "#Cube"
+                materials: [selectMat(paintMat, partRearMat)]
             }
 
             // Roof panel node (blue in mode 3)
@@ -336,24 +432,24 @@ Node {
                 receivesShadows: true
             }
 
-            // Left side windows (inset tinted glass, shatters on severe left hit)
+            // Left rear side window (behind B-pillar)
             Model {
                 id: leftWindowModel
                 visible: !(carRoot.activeCtrl && carRoot.activeCtrl.leftGlassShattered)
-                position: Qt.vector3d(-0.785, 0.89, 0.18)
-                scale: Qt.vector3d(0.0004, 0.0036, 0.0182)
+                position: Qt.vector3d(-0.77, 0.89, 0.68)
+                scale: Qt.vector3d(0.0003, 0.0032, 0.0076)
                 source: "#Cube"
                 materials: [displayMode === 3 ? partDoorsMat : glassMat]
                 castsShadows: false
                 receivesShadows: true
             }
 
-            // Right side windows (inset tinted glass, shatters on severe right hit)
+            // Right rear side window (behind B-pillar)
             Model {
                 id: rightWindowModel
                 visible: !(carRoot.activeCtrl && carRoot.activeCtrl.rightGlassShattered)
-                position: Qt.vector3d(0.785, 0.89, 0.18)
-                scale: Qt.vector3d(0.0004, 0.0036, 0.0182)
+                position: Qt.vector3d(0.77, 0.89, 0.68)
+                scale: Qt.vector3d(0.0003, 0.0032, 0.0076)
                 source: "#Cube"
                 materials: [displayMode === 3 ? partDoorsMat : glassMat]
                 castsShadows: false

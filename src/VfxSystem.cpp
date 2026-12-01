@@ -174,6 +174,94 @@ TileGeometry *makeVeilDomeGeo(float radiusM, float heightM) {
     return finalizeVfxGeo(m);
 }
 
+TileGeometry *makeWarlordHologramGeo() {
+    MeshData m;
+    auto addBox = [&](float cx, float cy, float cz, float sx, float sy, float sz,
+                      float r, float g, float bl, float yawDeg = 0.0f, float rollDeg = 0.0f) {
+        const float cyr = std::cos(yawDeg * kPi / 180.0f), syr = std::sin(yawDeg * kPi / 180.0f);
+        const float crr = std::cos(rollDeg * kPi / 180.0f), srr = std::sin(rollDeg * kPi / 180.0f);
+        auto xf = [&](float lx, float ly, float lz) {
+            const float rx = lx * crr - ly * srr;
+            const float ry = lx * srr + ly * crr;
+            const float wx = rx * cyr + lz * syr;
+            const float wz = -rx * syr + lz * cyr;
+            return QVector3D(cx + wx, cy + ry, cz + wz);
+        };
+        const float hx = sx * 0.5f, hy = sy * 0.5f, hz = sz * 0.5f;
+        QVector3D c[8] = {
+            xf(-hx, -hy, -hz), xf( hx, -hy, -hz), xf( hx,  hy, -hz), xf(-hx,  hy, -hz),
+            xf(-hx, -hy,  hz), xf( hx, -hy,  hz), xf( hx,  hy,  hz), xf(-hx,  hy,  hz)
+        };
+        auto q = [&](int a, int b, int cc, int d, float k = 1.0f) {
+            addTri(m, c[a], c[b], c[cc], r * k, g * k, bl * k);
+            addTri(m, c[a], c[cc], c[d], r * k, g * k, bl * k);
+        };
+        q(0, 1, 2, 3, 0.90f); q(5, 4, 7, 6, 1.00f);
+        q(4, 0, 3, 7, 0.82f); q(1, 5, 6, 2, 0.82f);
+        q(3, 2, 6, 7, 1.12f); q(4, 5, 1, 0, 0.65f);
+    };
+
+    // Unit-height (~1.0 m) colossal Kael-Vor bust (shoulders, chestplate, dark cowl, horned helm, glowing eyes)
+    // Facing +Z toward camera/station when yaw=0
+    const float ar = 0.07f, ag = 0.08f, ab = 0.11f; // obsidian armor
+    const float gr = 0.96f, gg = 0.72f, gb = 0.16f; // black-gold royal trim
+    const float er = 1.00f, eg = 0.45f, eb = 0.08f; // fiery glowing visor eyes
+
+    // Broad armored torso & chest chevron
+    addBox(0.0f, 0.20f, 0.0f, 0.52f, 0.40f, 0.28f, ar, ag, ab);
+    addBox(0.0f, 0.24f, 0.14f, 0.30f, 0.16f, 0.05f, gr, gg, gb);
+    addBox(0.0f, 0.25f, 0.165f, 0.09f, 0.09f, 0.04f, 0.25f, 0.92f, 1.0f); // cyan-gold chest emitter
+
+    // Broad tiered black-and-gold pauldrons (shoulders ~0.96m span)
+    addBox(-0.36f, 0.38f, 0.0f, 0.30f, 0.20f, 0.32f, ar, ag, ab, 0.0f, 14.0f);
+    addBox(-0.38f, 0.48f, 0.01f, 0.28f, 0.05f, 0.33f, gr, gg, gb, 0.0f, 14.0f);
+    addBox( 0.36f, 0.38f, 0.0f, 0.30f, 0.20f, 0.32f, ar, ag, ab, 0.0f, -14.0f);
+    addBox( 0.38f, 0.48f, 0.01f, 0.28f, 0.05f, 0.33f, gr, gg, gb, 0.0f, -14.0f);
+
+    // High dark hooded collar / cowl framing head
+    addBox(0.0f, 0.58f, -0.05f, 0.42f, 0.42f, 0.24f, 0.04f, 0.04f, 0.06f);
+    addBox(-0.18f, 0.62f, 0.06f, 0.07f, 0.34f, 0.18f, 0.05f, 0.05f, 0.08f);
+    addBox( 0.18f, 0.62f, 0.06f, 0.07f, 0.34f, 0.18f, 0.05f, 0.05f, 0.08f);
+    addBox(0.0f, 0.84f, 0.02f, 0.36f, 0.08f, 0.28f, 0.04f, 0.04f, 0.06f);
+
+    // Armored helm, gold crown horns & glowing eyes
+    addBox(0.0f, 0.66f, 0.04f, 0.22f, 0.26f, 0.22f, ar, ag, ab);
+    addBox(0.0f, 0.80f, 0.07f, 0.05f, 0.14f, 0.24f, gr, gg, gb);
+    addBox(-0.12f, 0.78f, 0.08f, 0.04f, 0.16f, 0.05f, gr, gg, gb, 0.0f, 18.0f);
+    addBox( 0.12f, 0.78f, 0.08f, 0.04f, 0.16f, 0.05f, gr, gg, gb, 0.0f, -18.0f);
+    // Glowing eyes
+    addBox(-0.052f, 0.68f, 0.155f, 0.042f, 0.022f, 0.025f, er, eg, eb, 0.0f, -8.0f);
+    addBox( 0.052f, 0.68f, 0.155f, 0.042f, 0.022f, 0.025f, er, eg, eb, 0.0f, 8.0f);
+
+    return finalizeVfxGeo(m);
+}
+
+TileGeometry *makeSignalConsoleGeo() {
+    MeshData m;
+    auto addBox = [&](float cx, float cy, float cz, float sx, float sy, float sz, float r, float g, float bl) {
+        const float hx = sx * 0.5f, hy = sy * 0.5f, hz = sz * 0.5f;
+        QVector3D c[8] = {
+            {cx - hx, cy - hy, cz - hz}, {cx + hx, cy - hy, cz - hz},
+            {cx + hx, cy + hy, cz - hz}, {cx - hx, cy + hy, cz - hz},
+            {cx - hx, cy - hy, cz + hz}, {cx + hx, cy - hy, cz + hz},
+            {cx + hx, cy + hy, cz + hz}, {cx - hx, cy + hy, cz + hz}
+        };
+        auto q = [&](int a, int b, int cc, int d, float k = 1.0f) {
+            addTri(m, c[a], c[b], c[cc], r * k, g * k, bl * k);
+            addTri(m, c[a], c[cc], c[d], r * k, g * k, bl * k);
+        };
+        q(0, 1, 2, 3, 0.85f); q(5, 4, 7, 6, 1.0f); q(4, 0, 3, 7, 0.85f);
+        q(1, 5, 6, 2, 0.85f); q(3, 2, 6, 7, 1.1f); q(4, 5, 1, 0, 0.7f);
+    };
+    // Heavy industrial steel cabinet + angled monitor screen + glowing waveform display
+    addBox(0.0f, 0.62f, 0.0f, 1.50f, 1.24f, 0.85f, 0.22f, 0.26f, 0.30f);
+    addBox(0.0f, 1.48f, -0.10f, 1.38f, 0.68f, 0.32f, 0.16f, 0.19f, 0.23f);
+    addBox(0.0f, 1.50f, 0.07f, 1.18f, 0.50f, 0.03f, 0.14f, 0.78f, 0.92f); // bright waveform screen
+    addBox(-0.42f, 1.28f, 0.22f, 0.18f, 0.08f, 0.14f, 0.96f, 0.68f, 0.12f); // amber backup tape light
+    addBox( 0.42f, 1.28f, 0.22f, 0.18f, 0.08f, 0.14f, 0.15f, 0.92f, 0.55f); // active status LED
+    return finalizeVfxGeo(m);
+}
+
 } // namespace
 
 VfxSystem::VfxSystem(QObject *parent)
@@ -530,6 +618,8 @@ void VfxSystem::buildGeometries() {
     m_shardGeo = makeIrregularConvexShardGeo();
     m_beamGeo = makeBeamCylinderGeo();
     m_veilDomeGeo = makeVeilDomeGeo(m_veilRadius, 480.0f);
+    m_warlordHologramGeo = makeWarlordHologramGeo();
+    m_signalConsoleGeo = makeSignalConsoleGeo();
 }
 
 void VfxSystem::clearAll() {
@@ -934,6 +1024,13 @@ void VfxSystem::toggleVeilFlicker() {
     m_veilActive = !m_veilActive;
     emit veilChanged();
     qInfo() << "[Veil] Toggled active=" << m_veilActive;
+}
+
+void VfxSystem::setVeilActive(bool active) {
+    if (m_veilActive == active) return;
+    m_veilActive = active;
+    emit veilChanged();
+    qInfo() << "[Veil] Active state set to" << m_veilActive;
 }
 
 void VfxSystem::setShipShadows(const std::vector<PropInstanceSpec> &shadows) {

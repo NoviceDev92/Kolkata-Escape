@@ -10,16 +10,21 @@ Item {
     focus: false
 
     component MenuBtn : Button {
+        property string soundType: "menu_select"
         focusPolicy: Qt.NoFocus
         focus: false
+        onPressed: if (menuRoot.gameMgr) menuRoot.gameMgr.emitMenuSound(soundType)
+        onHoveredChanged: if (hovered && menuRoot.gameMgr) menuRoot.gameMgr.emitMenuSound("menu_move")
     }
     component MenuSlider : Slider {
         focusPolicy: Qt.NoFocus
         focus: false
+        onPositionChanged: if (pressed && menuRoot.gameMgr) menuRoot.gameMgr.emitMenuSound("menu_slider")
     }
     component MenuCheckBox : CheckBox {
         focusPolicy: Qt.NoFocus
         focus: false
+        onCheckStateChanged: if (menuRoot.gameMgr) menuRoot.gameMgr.emitMenuSound("menu_select")
     }
 
     required property var gameMgr
@@ -42,16 +47,17 @@ Item {
     property int briefingArtIdx: 0
     property bool briefingFadingOut: false
     readonly property string briefingFullText:
-        "Kolkata, an ordinary morning. At Jadavpur University the first classes are about to begin. " +
-        "Then the sky splits. Portals open over the city, ships pour through, and the ground begins to break. " +
-        "You have a car, a city that is coming apart, and people who need you. Rescue them. Find the way out. Escape the city."
+        "08:15 AM — Attack Day. Minutes after Professor Sen's calm lab call near Jadavpur University, " +
+        "the sky splits open over South Kolkata and cellular networks collapse. " +
+        "Sen is stranded near Bijoygarh College with his drive case inside the Veil. " +
+        "Drive through Bijoygarh Main Road, clear storm debris, rescue Professor Sen, and reach the Prajukti Bhavan Signal Lab."
 
     readonly property bool raceEnabled: typeof raceManager !== "undefined" && raceManager !== null
     readonly property bool inRaceMode: raceEnabled && raceManager.active
     readonly property int gameState: gameMgr ? gameMgr.state : 0
     readonly property int introPhase: gameMgr ? gameMgr.introPhase : 0
     readonly property bool inMenu: gameState === 0
-    readonly property bool inSlides: gameState === 2 && introPhase === 0
+    readonly property bool inSlides: (gameState === 2 && introPhase === 0) || (Boolean(storySlideCtrl) && storySlideCtrl.active && !inPaused && !inMenu && !inGameOver)
     readonly property bool inBaking: gameState === 2 && introPhase === 1
     readonly property bool inIncident: gameState === 2 && introPhase === 2
     readonly property bool inBriefing: gameState === 2 && introPhase === 3
@@ -102,6 +108,7 @@ Item {
             }
         }
         if (key === Qt.Key_Escape) {
+            gameMgr.emitMenuSound("menu_back")
             if (subScreen === "controls") { subScreen = "settings"; return true }
             if (subScreen === "settings") {
                 subScreen = "main"
@@ -446,6 +453,7 @@ Item {
                             enabled: modelData.exists
                             hoverEnabled: true
                             cursorShape: modelData.exists ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onEntered: if (modelData.exists && menuRoot.gameMgr) menuRoot.gameMgr.emitMenuSound("menu_move")
                             onClicked: {
                                 menuRoot.gameMgr.emitMenuSound("menu_select")
                                 menuRoot.gameMgr.continueSlot(modelData.slot)
@@ -466,6 +474,7 @@ Item {
                     }
                     MenuBtn {
                         text: "Back"
+                        soundType: "menu_back"
                         onClicked: menuRoot.subScreen = "main"
                     }
                 }
@@ -509,6 +518,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
+                            onEntered: if (menuRoot.gameMgr) menuRoot.gameMgr.emitMenuSound("menu_move")
                             onClicked: {
                                 menuRoot.gameMgr.emitMenuSound("menu_select")
                                 menuRoot.pendingSlot = modelData.slot
@@ -549,6 +559,7 @@ Item {
                         }
                         MenuBtn {
                             text: "Cancel"
+                            soundType: "menu_back"
                             onClicked: menuRoot.showOverwriteConfirm = false
                         }
                     }
@@ -556,6 +567,7 @@ Item {
 
                 MenuBtn {
                     text: "Back"
+                    soundType: "menu_back"
                     onClicked: { menuRoot.showOverwriteConfirm = false; menuRoot.subScreen = "story" }
                 }
             }
@@ -606,6 +618,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
+                            onEntered: if (menuRoot.gameMgr) menuRoot.gameMgr.emitMenuSound("menu_move")
                             onClicked: {
                                 menuRoot.gameMgr.emitMenuSound("menu_select")
                                 menuRoot.subScreen = "main"
@@ -617,6 +630,7 @@ Item {
 
                 MenuBtn {
                     text: "Back"
+                    soundType: "menu_back"
                     onClicked: menuRoot.subScreen = "new_slot"
                 }
             }
@@ -678,6 +692,7 @@ Item {
                     }
                     MouseArea {
                         id: expMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onEntered: if (menuRoot.gameMgr) menuRoot.gameMgr.emitMenuSound("menu_move")
                         onClicked: {
                             menuRoot.gameMgr.emitMenuSound("menu_select")
                             menuRoot.subScreen = "main"
@@ -686,7 +701,7 @@ Item {
                     }
                 }
             }
-            MenuBtn { text: "Back"; onClicked: menuRoot.subScreen = "main" }
+            MenuBtn { text: "Back"; soundType: "menu_back"; onClicked: menuRoot.subScreen = "main" }
         }
     }
 
@@ -811,91 +826,212 @@ Item {
         Rectangle { anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; height: slidesOverlay.barHeight; color: "#000000" }
         Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; height: slidesOverlay.barHeight; color: "#000000" }
 
-        // Subtitle-style typed narration with optional speaker name
-        Column {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: slidesOverlay.barHeight + 26
-            visible: Boolean(menuRoot.storySlideCtrl) && (menuRoot.storySlideCtrl.typedCaption !== "" || menuRoot.storySlideCtrl.speaker !== "")
-            opacity: menuRoot.storySlideCtrl ? menuRoot.storySlideCtrl.captionOpacity : 0.0
-            spacing: 6
+        // Graphic-novel narration banner & panel badge at top-left
+        Row {
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.leftMargin: 28
+            anchors.topMargin: slidesOverlay.barHeight + 14
+            spacing: 10
+            visible: Boolean(menuRoot.storySlideCtrl) && (menuRoot.storySlideCtrl.badgeText !== "" || menuRoot.storySlideCtrl.narration !== "")
 
             Rectangle {
-                visible: Boolean(menuRoot.storySlideCtrl) && menuRoot.storySlideCtrl.speaker !== ""
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: speakerRow.implicitWidth + 26
-                height: 28
-                radius: 6
-                color: "#DD92400E"
-                border.color: "#FBBF24"
+                visible: Boolean(menuRoot.storySlideCtrl) && menuRoot.storySlideCtrl.badgeText !== ""
+                width: badgeTxt.implicitWidth + 20
+                height: 26
+                radius: 4
+                color: (menuRoot.storySlideCtrl && menuRoot.storySlideCtrl.bubbleLayout === "system_alert") ? "#DC7F1D1D" : "#E61E293B"
+                border.color: (menuRoot.storySlideCtrl && menuRoot.storySlideCtrl.bubbleLayout === "system_alert") ? "#F87171" : "#FBBF24"
                 border.width: 1
-                Row {
-                    id: speakerRow
+                Text {
+                    id: badgeTxt
                     anchors.centerIn: parent
-                    spacing: 8
-                    Row {
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 3
-                        Repeater {
-                            model: 3
-                            delegate: Rectangle {
-                                width: 3
-                                height: 6 + 7 * Math.abs(Math.sin((menuRoot.storySlideCtrl ? menuRoot.storySlideCtrl.elapsed : 0.0) * 11.0 + index * 1.4))
-                                radius: 1.5
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: "#FDE68A"
-                            }
-                        }
-                    }
-                    Text {
-                        id: slideSpeakerTxt
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: menuRoot.storySlideCtrl ? menuRoot.storySlideCtrl.speaker : ""
-                        color: "#FEF3C7"
-                        font.pixelSize: 14
-                        font.bold: true
-                        font.family: "Consolas"
-                    }
+                    text: menuRoot.storySlideCtrl ? menuRoot.storySlideCtrl.badgeText : ""
+                    color: "#FEF3C7"
+                    font.pixelSize: 12
+                    font.bold: true
+                    font.letterSpacing: 1
+                    font.family: "Consolas"
                 }
             }
 
             Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(slidesOverlay.width - 120, slideCaptionTxt.implicitWidth + 36)
-                height: slideCaptionTxt.implicitHeight + 18
-                radius: 6
-                color: "#B3050912"
+                visible: Boolean(menuRoot.storySlideCtrl) && menuRoot.storySlideCtrl.narration !== ""
+                width: narTxt.implicitWidth + 22
+                height: 26
+                radius: 4
+                color: "#CC090D16"
+                border.color: "#475569"
+                border.width: 1
                 Text {
-                    id: slideCaptionTxt
+                    id: narTxt
                     anchors.centerIn: parent
-                    width: Math.min(slidesOverlay.width - 156, implicitWidth)
-                    wrapMode: Text.WordWrap
-                    horizontalAlignment: Text.AlignHCenter
-                    text: menuRoot.storySlideCtrl ? menuRoot.storySlideCtrl.typedCaption : ""
-                    color: "#F8FAFC"
-                    font.pixelSize: 21
+                    text: menuRoot.storySlideCtrl ? menuRoot.storySlideCtrl.narration : ""
+                    color: "#E2E8F0"
+                    font.pixelSize: 12
                     font.bold: true
                     font.family: "Consolas"
                 }
             }
         }
 
-        // Skip hint after 2 s + 1 s hold bar
+        // Top-right slide counter + Replay notice
+        Row {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.rightMargin: 28
+            anchors.topMargin: slidesOverlay.barHeight + 14
+            spacing: 8
+
+            Rectangle {
+                visible: Boolean(menuRoot.gameMgr) && Boolean(menuRoot.gameMgr.isReplayIntro)
+                width: replayPillTxt.implicitWidth + 18
+                height: 26
+                radius: 4
+                color: "#CC064E3B"
+                border.color: "#34D399"
+                Text {
+                    id: replayPillTxt
+                    anchors.centerIn: parent
+                    text: "REPLAY MODE • SAVED GAME INTACT"
+                    color: "#A7F3D0"
+                    font.pixelSize: 11
+                    font.bold: true
+                    font.family: "Consolas"
+                }
+            }
+
+            Rectangle {
+                visible: Boolean(menuRoot.storySlideCtrl) && menuRoot.storySlideCtrl.slideCount > 0
+                width: pageCounterTxt.implicitWidth + 16
+                height: 26
+                radius: 4
+                color: "#CC090D16"
+                border.color: "#334155"
+                Text {
+                    id: pageCounterTxt
+                    anchors.centerIn: parent
+                    text: menuRoot.storySlideCtrl ? ("PANEL " + (menuRoot.storySlideCtrl.slideIndex + 1) + " / " + menuRoot.storySlideCtrl.slideCount) : ""
+                    color: "#94A3B8"
+                    font.pixelSize: 11
+                    font.bold: true
+                    font.family: "Consolas"
+                }
+            }
+        }
+
+        // Synchronized Graphic-Novel Speech / Radio / Alert Bubble Container
+        Item {
+            anchors.fill: parent
+            readonly property string layoutMode: menuRoot.storySlideCtrl ? menuRoot.storySlideCtrl.bubbleLayout : "bottom"
+            readonly property bool alignLeft: layoutMode === "speech_left" || layoutMode === "radio"
+            readonly property bool alignRight: layoutMode === "speech_right"
+            readonly property bool isAlert: layoutMode === "system_alert"
+            readonly property bool isRadio: layoutMode === "radio"
+
+            Column {
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: slidesOverlay.barHeight + 28
+                anchors.left: parent.alignLeft ? parent.left : undefined
+                anchors.leftMargin: parent.alignLeft ? 44 : 0
+                anchors.right: parent.alignRight ? parent.right : undefined
+                anchors.rightMargin: parent.alignRight ? 44 : 0
+                anchors.horizontalCenter: (!parent.alignLeft && !parent.alignRight) ? parent.horizontalCenter : undefined
+                visible: Boolean(menuRoot.storySlideCtrl) && (menuRoot.storySlideCtrl.typedCaption !== "" || menuRoot.storySlideCtrl.speaker !== "")
+                opacity: menuRoot.storySlideCtrl ? menuRoot.storySlideCtrl.captionOpacity : 0.0
+                spacing: 6
+
+                Rectangle {
+                    visible: Boolean(menuRoot.storySlideCtrl) && menuRoot.storySlideCtrl.speaker !== ""
+                    anchors.left: parent.parent.alignLeft ? parent.left : undefined
+                    anchors.right: parent.parent.alignRight ? parent.right : undefined
+                    anchors.horizontalCenter: (!parent.parent.alignLeft && !parent.parent.alignRight) ? parent.horizontalCenter : undefined
+                    width: speakerRow.implicitWidth + 24
+                    height: 28
+                    radius: 6
+                    color: parent.parent.isAlert ? "#E67F1D1D" : (parent.parent.isRadio ? "#E60C4A6E" : "#EB92400E")
+                    border.color: parent.parent.isAlert ? "#FCA5A5" : (parent.parent.isRadio ? "#38BDF8" : "#FBBF24")
+                    border.width: 1
+                    Row {
+                        id: speakerRow
+                        anchors.centerIn: parent
+                        spacing: 8
+                        Row {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 3
+                            Repeater {
+                                model: 3
+                                delegate: Rectangle {
+                                    width: 3
+                                    height: 6 + 7 * Math.abs(Math.sin((menuRoot.storySlideCtrl ? menuRoot.storySlideCtrl.elapsed : 0.0) * 11.0 + index * 1.4))
+                                    radius: 1.5
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: parent.parent.parent.parent.parent.isRadio ? "#7DD3FC" : "#FDE68A"
+                                }
+                            }
+                        }
+                        Text {
+                            id: slideSpeakerTxt
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: (parent.parent.parent.parent.isRadio ? "RADIO • " : "") + (menuRoot.storySlideCtrl ? menuRoot.storySlideCtrl.speaker : "")
+                            color: parent.parent.parent.parent.isAlert ? "#FEE2E2" : "#FEF3C7"
+                            font.pixelSize: 13
+                            font.bold: true
+                            font.family: "Consolas"
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: Math.min(slidesOverlay.width * (parent.parent.alignLeft || parent.parent.alignRight ? 0.56 : 0.80), slideCaptionTxt.implicitWidth + 40)
+                    height: slideCaptionTxt.implicitHeight + 22
+                    radius: (parent.parent.isRadio || parent.parent.isAlert) ? 6 : 12
+                    color: parent.parent.isAlert ? "#DC1F0A0A" : (parent.parent.isRadio ? "#DD082032" : "#DD070B14")
+                    border.color: parent.parent.isAlert ? "#EF4444" : (parent.parent.isRadio ? "#38BDF8" : "#94A3B8")
+                    border.width: (parent.parent.isRadio || parent.parent.isAlert) ? 2 : 1
+                    Text {
+                        id: slideCaptionTxt
+                        anchors.centerIn: parent
+                        width: Math.min(slidesOverlay.width * (parent.parent.parent.alignLeft || parent.parent.parent.alignRight ? 0.56 : 0.80) - 40, implicitWidth)
+                        wrapMode: Text.WordWrap
+                        horizontalAlignment: (parent.parent.parent.alignLeft || parent.parent.parent.alignRight) ? Text.AlignLeft : Text.AlignHCenter
+                        text: menuRoot.storySlideCtrl ? menuRoot.storySlideCtrl.typedCaption : ""
+                        color: parent.parent.parent.isAlert ? "#FECACA" : "#F8FAFC"
+                        font.pixelSize: 19
+                        font.bold: true
+                        font.family: "Consolas"
+                    }
+                }
+            }
+        }
+
+        // Click anywhere on panel to advance comic beat cleanly
+        MouseArea {
+            anchors.fill: parent
+            z: 10
+            cursorShape: Qt.PointingHandCursor
+            onClicked: if (menuRoot.storySlideCtrl) menuRoot.storySlideCtrl.nextSlide()
+        }
+
+        // Controls hint + Skip hold bar
         Column {
+            z: 20
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.rightMargin: 28
             anchors.bottomMargin: slidesOverlay.barHeight + 16
-            visible: Boolean(menuRoot.storySlideCtrl) && menuRoot.storySlideCtrl.showSkipHint
             spacing: 4
             Text {
-                text: "Skip (Hold Esc or Enter)"
+                text: (menuRoot.storySlideCtrl && menuRoot.storySlideCtrl.showSkipHint)
+                      ? "Click: Next Panel  •  Hold Esc/Enter: Skip"
+                      : "Click: Next Panel"
                 color: "#CBD5E1"
                 font.pixelSize: 12
                 font.family: "Consolas"
             }
             Rectangle {
-                width: 170; height: 5; radius: 3; color: "#44334155"
+                visible: Boolean(menuRoot.storySlideCtrl) && menuRoot.storySlideCtrl.showSkipHint
+                width: 220; height: 5; radius: 3; color: "#44334155"
                 Rectangle {
                     width: parent.width * (menuRoot.storySlideCtrl ? menuRoot.storySlideCtrl.skipHoldProgress : 0.0)
                     height: parent.height; radius: 3; color: "#FBBF24"
@@ -1207,11 +1343,12 @@ Item {
                     font.family: "Consolas"
                 }
 
-                MenuBtn { width: 340; text: "Resume"; onClicked: menuRoot.gameMgr.resumeGame() }
-                MenuBtn { width: 340; text: "Restart from Checkpoint"; onClicked: menuRoot.gameMgr.restartFromCheckpoint() }
+                MenuBtn { width: 340; text: "Resume"; soundType: "game_resume"; onClicked: menuRoot.gameMgr.resumeGame() }
+                MenuBtn { width: 340; text: "Restart from Checkpoint"; soundType: "game_resume"; onClicked: menuRoot.gameMgr.restartFromCheckpoint() }
                 MenuBtn {
                     width: 340
                     text: "Save"
+                    soundType: "purchase_success"
                     enabled: menuRoot.gameMgr && menuRoot.gameMgr.storyActive
                     onClicked: menuRoot.gameMgr.saveCurrentSlot()
                 }
@@ -1219,6 +1356,7 @@ Item {
                 MenuBtn {
                     width: 340
                     text: "Back to Main Menu"
+                    soundType: "menu_back"
                     onClicked: menuRoot.showExitConfirm = true
                 }
 
@@ -1227,8 +1365,8 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 10
                     Text { anchors.verticalCenter: parent.verticalCenter; text: "Exit to menu?"; color: "#FCA5A5"; font.family: "Consolas" }
-                    MenuBtn { text: "Yes"; onClicked: { menuRoot.showExitConfirm = false; menuRoot.gameMgr.returnToMainMenu() } }
-                    MenuBtn { text: "No"; onClicked: menuRoot.showExitConfirm = false }
+                    MenuBtn { text: "Yes"; soundType: "menu_back"; onClicked: { menuRoot.showExitConfirm = false; menuRoot.gameMgr.returnToMainMenu() } }
+                    MenuBtn { text: "No"; soundType: "menu_back"; onClicked: menuRoot.showExitConfirm = false }
                 }
             }
         }
@@ -1280,20 +1418,40 @@ Item {
                 MenuBtn {
                     width: 360
                     text: "Retry from checkpoint"
+                    soundType: "game_resume"
                     onClicked: {
-                        menuRoot.gameMgr.emitMenuSound("menu_select")
                         menuRoot.gameMgr.restartFromCheckpoint()
                     }
                 }
                 MenuBtn {
                     width: 360
                     text: "Main menu"
+                    soundType: "menu_back"
                     onClicked: {
-                        menuRoot.gameMgr.emitMenuSound("menu_select")
                         menuRoot.gameMgr.returnToMainMenu()
                     }
                 }
             }
+        }
+    }
+
+    // Final campaign acknowledgement follows the final shared slide deck.
+    Rectangle {
+        visible: menuRoot.gameState === 9
+        enabled: visible
+        anchors.fill: parent
+        color: "#F4080D18"
+        z: 250
+        Column {
+            anchors.centerIn: parent
+            width: 620
+            spacing: 14
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "KOLKATA ESCAPE"; color: "#FBBF24"; font.pixelSize: 34; font.bold: true; font.family: "Consolas" }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "THE VEIL IS BROKEN"; color: "#F8FAFC"; font.pixelSize: 18; font.bold: true; font.family: "Consolas" }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "PEOPLE SAVED: " + (menuRoot.gameMgr ? menuRoot.gameMgr.peopleSaved : 0); color: "#86EFAC"; font.pixelSize: 15; font.bold: true; font.family: "Consolas" }
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: "Ramesh, Mira, Professor Sen and the student resistance opened a road out—not by abandoning Kolkata, but by refusing to abandon one another."; color: "#CBD5E1"; font.pixelSize: 14; lineHeight: 1.35; font.family: "Consolas" }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "THANK YOU FOR DRIVING THE LAST ROAD OUT"; color: "#67E8F9"; font.pixelSize: 12; font.bold: true; font.family: "Consolas" }
+            MenuBtn { anchors.horizontalCenter: parent.horizontalCenter; text: "Return to Main Menu"; soundType: "menu_back"; onClicked: menuRoot.gameMgr.returnToMainMenu() }
         }
     }
 
@@ -1396,7 +1554,7 @@ Item {
                         menuRoot.gameMgr.replayIntroCinematic()
                     }
                 }
-                MenuBtn { text: "Back"; onClicked: menuRoot.subScreen = "main" }
+                MenuBtn { text: "Back"; soundType: "menu_back"; onClicked: menuRoot.subScreen = "main" }
             }
         }
 
@@ -1421,7 +1579,7 @@ Item {
                 lineHeight: 1.45
                 font.family: "Consolas"
             }
-            MenuBtn { text: "Back"; onClicked: menuRoot.subScreen = "settings" }
+            MenuBtn { text: "Back"; soundType: "menu_back"; onClicked: menuRoot.subScreen = "settings" }
         }
     }
 }

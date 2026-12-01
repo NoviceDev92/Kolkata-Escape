@@ -111,14 +111,54 @@ void StorySlidePlayer::registerGrabbedFallback(int slideOneBased, const QImage &
 }
 
 bool StorySlidePlayer::loadJson(const QString &path) {
-    QFile f(path);
+    return loadDeck(path, QString());
+}
+
+bool StorySlidePlayer::loadDeck(const QString &path, const QString &deckId) {
+    QString resolvedJsonPath = path;
+    if (!QFileInfo::exists(resolvedJsonPath)) {
+        const QString altRoot = QStringLiteral(KOLKATA_DATA_DIR "/../") + path;
+        if (QFileInfo::exists(altRoot)) {
+            resolvedJsonPath = altRoot;
+        } else {
+            const QString altAssets = QStringLiteral(KOLKATA_ASSETS_DIR "/../") + path;
+            if (QFileInfo::exists(altAssets)) {
+                resolvedJsonPath = altAssets;
+            }
+        }
+    }
+
+    QFile f(resolvedJsonPath);
     if (!f.open(QIODevice::ReadOnly)) {
-        qWarning() << "[StorySlides] Failed to load" << path;
+        qWarning() << "[StorySlides] Failed to load" << path << "(resolved:" << resolvedJsonPath << ")";
         return false;
     }
     const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
-    const QJsonArray arr = root.value(QStringLiteral("slides")).toArray();
+    QJsonArray arr;
+    QString loadedTitle = root.value(QStringLiteral("title")).toString();
 
+    if (!deckId.isEmpty() && root.value(QStringLiteral("decks")).isObject()) {
+        const QJsonObject decks = root.value(QStringLiteral("decks")).toObject();
+        const QJsonValue dv = decks.value(deckId);
+        if (dv.isObject()) {
+            const QJsonObject dobj = dv.toObject();
+            arr = dobj.value(QStringLiteral("slides")).toArray();
+            if (!dobj.value(QStringLiteral("title")).toString().isEmpty()) {
+                loadedTitle = dobj.value(QStringLiteral("title")).toString();
+            }
+        } else if (dv.isArray()) {
+            arr = dv.toArray();
+        }
+        if (arr.isEmpty()) {
+            qWarning() << "[StorySlides] Deck" << deckId << "missing or empty in" << resolvedJsonPath;
+            return false;
+        }
+    } else {
+        arr = root.value(QStringLiteral("slides")).toArray();
+    }
+
+    m_deckId = deckId.isEmpty() ? root.value(QStringLiteral("deckId")).toString(QStringLiteral("default")) : deckId;
+    m_deckTitle = loadedTitle;
     m_slides.clear();
     m_missingCount = 0;
 
@@ -129,6 +169,10 @@ bool StorySlidePlayer::loadJson(const QString &path) {
         s.imagePath = o.value(QStringLiteral("image")).toString();
         s.speaker = o.value(QStringLiteral("speaker")).toString();
         s.caption = o.value(QStringLiteral("caption")).toString();
+        s.bubbleLayout = o.value(QStringLiteral("bubbleLayout")).toString(QStringLiteral("bottom"));
+        s.narration = o.value(QStringLiteral("narration")).toString();
+        s.badgeText = o.value(QStringLiteral("badge")).toString();
+        s.missionStep = o.value(QStringLiteral("missionStep")).toString();
         s.duration = static_cast<float>(o.value(QStringLiteral("duration")).toDouble(5.5));
         s.startRect = readRect(o.value(QStringLiteral("startRect")).toArray(), QRectF(0, 0, 1, 1));
         s.endRect = readRect(o.value(QStringLiteral("endRect")).toArray(), QRectF(0.04, 0.03, 0.92, 0.92));
@@ -145,6 +189,11 @@ bool StorySlidePlayer::loadJson(const QString &path) {
             const QString altPath = QStringLiteral(KOLKATA_DATA_DIR "/../") + s.imagePath;
             if (QFileInfo::exists(altPath)) {
                 diskPath = altPath;
+            } else {
+                const QString altAssets = QStringLiteral(KOLKATA_ASSETS_DIR "/../") + s.imagePath;
+                if (QFileInfo::exists(altAssets)) {
+                    diskPath = altAssets;
+                }
             }
         }
         if (QFileInfo::exists(diskPath)) {
@@ -159,7 +208,7 @@ bool StorySlidePlayer::loadJson(const QString &path) {
         m_slides.push_back(std::move(s));
     }
 
-    qInfo() << "[StorySlides] Loaded" << m_slides.size() << "slides | missing originals:" << m_missingCount;
+    qInfo() << "[StorySlides] Loaded deck" << m_deckId << "(" << m_slides.size() << "slides | missing originals:" << m_missingCount << ")";
     emit slideChanged();
     return !m_slides.empty();
 }
@@ -197,6 +246,24 @@ void StorySlidePlayer::stop() {
     m_active = false;
     m_skipHoldProgress = 0.0f;
     emit stateChanged();
+}
+
+void StorySlidePlayer::nextSlide() {
+    if (!m_active || m_slides.empty()) return;
+    if (m_idx + 1 >= static_cast<int>(m_slides.size())) {
+        stop();
+        emit slidesFinished();
+        return;
+    }
+    m_prevIdx = m_idx;
+    m_idx++;
+    m_slideElapsed = 0.0f;
+    if (!m_slides[m_idx].soundCue.isEmpty()) {
+        emit soundCueRequested(m_slides[m_idx].soundCue);
+    }
+    evaluateCurrentSlide(false);
+    emit slideChanged();
+    emit frameUpdated();
 }
 
 void StorySlidePlayer::jumpToSlide(int zeroBasedIndex) {
@@ -291,13 +358,13 @@ void StorySlidePlayer::evaluateCurrentSlide(bool reduceMotion) {
         m_dipBlackAlpha = (m_idx == 0 && m_slideElapsed < 0.4f) ? (1.0f - m_slideElapsed / 0.4f) : std::clamp(endFade, 0.0f, 1.0f);
     }
 
-    // Typed caption
+    // Typed caption (crisp readable pace inside comic beat)
     if (!s.caption.isEmpty()) {
-        const int chars = static_cast<int>(std::clamp((m_slideElapsed - 0.35f) * 24.0f, 0.0f, static_cast<float>(s.caption.length())));
+        const int chars = static_cast<int>(std::clamp((m_slideElapsed - 0.15f) * 38.0f, 0.0f, static_cast<float>(s.caption.length())));
         m_typedCaption = s.caption.left(chars);
-        float op = std::min(1.0f, std::max(0.0f, m_slideElapsed - 0.25f) * 2.5f);
-        if (s.duration - m_slideElapsed < 0.6f) {
-            op *= std::max(0.0f, (s.duration - m_slideElapsed) / 0.6f);
+        float op = std::min(1.0f, std::max(0.0f, m_slideElapsed - 0.10f) * 3.5f);
+        if (s.duration - m_slideElapsed < 0.45f) {
+            op *= std::max(0.0f, (s.duration - m_slideElapsed) / 0.45f);
         }
         m_captionOpacity = std::clamp(op, 0.0f, 1.0f);
     } else {
@@ -341,6 +408,26 @@ QString StorySlidePlayer::prevImageUrl() const {
 
 QString StorySlidePlayer::speaker() const {
     if (m_idx >= 0 && m_idx < static_cast<int>(m_slides.size())) return m_slides[m_idx].speaker;
+    return QString();
+}
+
+QString StorySlidePlayer::bubbleLayout() const {
+    if (m_idx >= 0 && m_idx < static_cast<int>(m_slides.size())) return m_slides[m_idx].bubbleLayout;
+    return QStringLiteral("bottom");
+}
+
+QString StorySlidePlayer::narration() const {
+    if (m_idx >= 0 && m_idx < static_cast<int>(m_slides.size())) return m_slides[m_idx].narration;
+    return QString();
+}
+
+QString StorySlidePlayer::badgeText() const {
+    if (m_idx >= 0 && m_idx < static_cast<int>(m_slides.size())) return m_slides[m_idx].badgeText;
+    return QString();
+}
+
+QString StorySlidePlayer::missionStep() const {
+    if (m_idx >= 0 && m_idx < static_cast<int>(m_slides.size())) return m_slides[m_idx].missionStep;
     return QString();
 }
 

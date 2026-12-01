@@ -465,14 +465,23 @@ bool IncidentPlayer::validateCache() {
     }
 
     qint64 totalBytes = 0;
-    for (int i = 0; i < m_totalFrames; ++i) {
+    const int step = std::max(1, m_totalFrames / 30);
+    for (int i = 0; i < m_totalFrames; i += step) {
         QFileInfo fi(frameFilePath(i));
         if (!fi.exists() || fi.size() < 512) {
             m_cacheValid = false;
             emit cacheChanged();
             return false;
         }
-        totalBytes += fi.size();
+        totalBytes += fi.size() * step;
+    }
+    if (m_totalFrames > 0) {
+        QFileInfo lastFi(frameFilePath(m_totalFrames - 1));
+        if (!lastFi.exists() || lastFi.size() < 512) {
+            m_cacheValid = false;
+            emit cacheChanged();
+            return false;
+        }
     }
 
     m_cacheSizeMb = static_cast<float>(totalBytes) / (1024.0f * 1024.0f);

@@ -53,6 +53,7 @@ public:
     Q_INVOKABLE void toggleOpen();
     Q_INVOKABLE void setLocked(bool locked);
     Q_INVOKABLE void forceOpen();
+    Q_INVOKABLE void forceCloseAndLock();
     Q_INVOKABLE void forceJam();
 
 signals:

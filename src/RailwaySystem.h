@@ -194,6 +194,9 @@ public:
     Q_INVOKABLE void setTimeOfDay(float hour);
     Q_INVOKABLE void toggleCrowdDensity();
     Q_INVOKABLE QVector3D stationPlatformSpot() const;
+    Q_INVOKABLE QVector3D stationLocalToWorld(float lx, float y, float lz) const;
+    Q_INVOKABLE void triggerM02StationDisaster();
+    Q_INVOKABLE void clearM02StationDisaster();
     Q_INVOKABLE float stationYawDeg() const { return m_stationYawDeg; }
 
     bool isCrossingBlockedNear(float worldX, float worldZ, float fwdX, float fwdZ) const;
@@ -255,6 +258,7 @@ public:
 signals:
     void stateChanged();
     void liveUpdated();
+    void audioCueRequested(const QString &cueName, float volume = 1.0f);
 
 private:
     void loadScheduleJson();
@@ -271,7 +275,6 @@ private:
     void sampleTrackAt(int trackIdx, float s, QVector3D &outPos, QVector3D &outFwd, QVector3D &outRight) const;
     void updateTrains(float dt, const QVector3D &carPos);
     void updateCrowd(float dt, const QVector3D &carPos);
-    QVector3D stationLocalToWorld(float lx, float y, float lz) const;
 
     const MapLoader *m_loader = nullptr;
     VehicleController *m_vehicle = nullptr;

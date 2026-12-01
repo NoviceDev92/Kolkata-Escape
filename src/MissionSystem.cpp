@@ -95,8 +95,9 @@ bool pointInAnyBuilding(const MapData &mapData, const QPointF &pt) {
 bool isCampusDrivewayPt(const QPointF &pt) {
     if (!CampusBuilder::isInsideCampus(pt)) return false;
     const bool gate1Drive = (pt.x() >= -48.0 && pt.x() <= 26.0 && pt.y() >= -118.0 && pt.y() <= -72.0);
+    const bool gate2Ave = (pt.x() >= -76.0 && pt.x() <= 45.0 && pt.y() >= 25.0 && pt.y() <= 58.0);
     const bool gate3Ave = (pt.x() >= -130.0 && pt.x() <= -56.0 && pt.y() >= 169.0 && pt.y() <= 181.0);
-    return gate1Drive || gate3Ave;
+    return gate1Drive || gate2Ave || gate3Ave;
 }
 
 float radiusForZoneRoad(const MapData &mapData, int edgeIdx, const QPointF &pt) {
@@ -587,7 +588,10 @@ void MissionSystem::loadJsonData() {
             st.text = so[QStringLiteral("text")].toString(md.title);
             st.hint = so[QStringLiteral("hint")].toString(QStringLiteral("Drive to the glowing area"));
             st.markerRole = so[QStringLiteral("markerRole")].toString(md.targetRaw);
-            st.targetLocationId = resolveTargetId(st.markerRole, st.hasExplicitCoords, st.explicitEastM, st.explicitNorthM);
+            st.npcId = so[QStringLiteral("npcId")].toString();
+            const QString explicitTgt = so[QStringLiteral("target")].toString();
+            st.targetLocationId = resolveTargetId(explicitTgt.isEmpty() ? st.markerRole : explicitTgt,
+                                                  st.hasExplicitCoords, st.explicitEastM, st.explicitNorthM);
             st.radiusM = static_cast<float>(so[QStringLiteral("radius")].toDouble(md.radiusOverrideM > 0.0f ? md.radiusOverrideM : 15.0));
             st.dialogueOnStart = so[QStringLiteral("dialogueOnStart")].toString();
             st.dialogueOnComplete = so[QStringLiteral("dialogueOnComplete")].toString();
@@ -875,6 +879,7 @@ void MissionSystem::activateMission(int index, bool buildRouteFromStart) {
 
     m_activeBlocked.clear();
     for (int e : md.blockedEdges) m_activeBlocked.insert(e);
+    for (int e : m_dynamicBlocked) m_activeBlocked.insert(e);
 
     const float mult = (m_difficulty == 0) ? 1.5f : ((m_difficulty == 2) ? 0.8f : 1.0f);
     m_scaledTimeLimitSec = md.timeLimitSec * mult;
@@ -1142,6 +1147,24 @@ bool MissionSystem::activateMissionById(const QString &id, bool buildRouteFromSt
     return false;
 }
 
+bool MissionSystem::restoreCurrentStep(const QString &stepId) {
+    if (m_missions.empty() || stepId.isEmpty() || m_campaignComplete) return false;
+    MissionDef &md = m_missions[m_currentIndex];
+    for (int i = 0; i < static_cast<int>(md.steps.size()); ++i) {
+        if (md.steps[i].id != stepId) continue;
+        for (int prior = 0; prior < static_cast<int>(md.steps.size()); ++prior) {
+            md.steps[prior].completed = prior < i;
+        }
+        activateStep(i, false);
+        setSequencePhase(SeqActiveStep);
+        qInfo() << "[MissionSequence] Restored objective" << md.id << stepId;
+        emit missionChanged();
+        emit progressChanged();
+        return true;
+    }
+    return false;
+}
+
 void MissionSystem::skipCurrentMission() {
     if (m_missions.empty()) return;
     if (m_campaignComplete) {
@@ -1166,6 +1189,24 @@ void MissionSystem::setOnFootMode(bool onFoot) {
         m_onFootMode = onFoot;
         emit progressChanged();
     }
+}
+
+bool MissionSystem::resolveLocationCoords(const QString &idOrRole, float &outEast, float &outNorth) const {
+    auto it = m_locations.find(idOrRole);
+    if (it != m_locations.end()) {
+        outEast = it->second.eastM;
+        outNorth = it->second.northM;
+        return true;
+    }
+    for (const auto &kv : m_locations) {
+        if (kv.second.role.compare(idOrRole, Qt::CaseInsensitive) == 0 ||
+            kv.second.name.compare(idOrRole, Qt::CaseInsensitive) == 0) {
+            outEast = kv.second.eastM;
+            outNorth = kv.second.northM;
+            return true;
+        }
+    }
+    return false;
 }
 
 QVariantList MissionSystem::minimapMarkers() const {
@@ -1247,7 +1288,7 @@ void MissionSystem::update(float worldX, float worldY, float worldZ, float speed
         emit sequenceChanged();
     }
 
-    if (m_scaledTimeLimitSec > 0.0f) {
+    if (m_scaledTimeLimitSec > 0.0f && !m_timerPaused) {
         m_timeRemainingSec = std::max(0.0f, m_timeRemainingSec - dt);
         if (m_timeRemainingSec <= 0.0f) {
             qWarning() << "[MissionSystem] Mission timer expired:" << md.id;
@@ -1323,12 +1364,24 @@ void MissionSystem::update(float worldX, float worldY, float worldZ, float speed
         m_radioTimer -= dt;
     }
 
+    const QString curStepTypeStr = (m_stepIndex >= 0 && m_stepIndex < static_cast<int>(md.steps.size()))
+                                       ? md.steps[m_stepIndex].type
+                                       : QString();
+    const bool requiresInteract = (curStepTypeStr == QLatin1String("interact_npc") ||
+                                   curStepTypeStr == QLatin1String("station_rescue") ||
+                                   curStepTypeStr == QLatin1String("download_signal") ||
+                                   curStepTypeStr == QLatin1String("anchor_assault") ||
+                                   curStepTypeStr == QLatin1String("retrieve") ||
+                                   curStepTypeStr == QLatin1String("activate_relay") ||
+                                   curStepTypeStr == QLatin1String("charge_vajra") ||
+                                   curStepTypeStr == QLatin1String("boss_strike"));
+
     // PickupZone trigger: car inside disc at < 20 km/h (1.5 s) OR on-foot within 3.0 m of centre
     const bool groundLevel = (std::abs(worldY) < 2.2f);
     const bool inRange = m_onFootMode ? (m_straightDistM <= kOnFootTriggerRadiusM && groundLevel)
                                       : (m_straightDistM <= m_targetRadiusM && groundLevel);
     m_insidePickupZone = inRange;
-    if (inRange) {
+    if (inRange && !requiresInteract) {
         const bool speedOk = m_onFootMode || (speedKmh < kCarTriggerSpeedLimitKmh);
         if (speedOk) {
             m_dwellSec = std::min(kCarTriggerDwellSec, m_dwellSec + dt);
@@ -1340,7 +1393,7 @@ void MissionSystem::update(float worldX, float worldY, float worldZ, float speed
     }
     m_dwellProgress = std::clamp(m_dwellSec / kCarTriggerDwellSec, 0.0f, 1.0f);
 
-    if (m_dwellSec >= kCarTriggerDwellSec) {
+    if (!requiresInteract && m_dwellSec >= kCarTriggerDwellSec) {
         const QString arrivedId = md.id;
         const QString arrivedTitle = md.title;
         const QString arrivedTarget = targetName();
@@ -1359,7 +1412,16 @@ void MissionSystem::update(float worldX, float worldY, float worldZ, float speed
                 m_toastVisible = true;
                 m_toastTimer = 2.5f;
                 emit toastChanged();
-                activateStep(m_stepIndex + 1, true);
+                const QString nextT = md.steps[m_stepIndex + 1].type;
+                const bool nextIsInteract = (nextT == QLatin1String("interact_npc") ||
+                                             nextT == QLatin1String("station_rescue") ||
+                                             nextT == QLatin1String("download_signal") ||
+                                             nextT == QLatin1String("anchor_assault") ||
+                                             nextT == QLatin1String("retrieve") ||
+                                             nextT == QLatin1String("activate_relay") ||
+                                             nextT == QLatin1String("charge_vajra") ||
+                                             nextT == QLatin1String("boss_strike"));
+                activateStep(m_stepIndex + 1, !nextIsInteract);
                 return;
             }
         }
@@ -1578,6 +1640,121 @@ QString MissionSystem::currentStepId() const {
     if (m_currentIndex < 0 || m_currentIndex >= static_cast<int>(m_missions.size())) return QString();
     const auto &steps = m_missions[m_currentIndex].steps;
     return (m_stepIndex >= 0 && m_stepIndex < static_cast<int>(steps.size())) ? steps[m_stepIndex].id : QString();
+}
+
+QString MissionSystem::currentStepType() const {
+    if (m_currentIndex < 0 || m_currentIndex >= static_cast<int>(m_missions.size())) return QString();
+    const auto &steps = m_missions[m_currentIndex].steps;
+    return (m_stepIndex >= 0 && m_stepIndex < static_cast<int>(steps.size())) ? steps[m_stepIndex].type : QString();
+}
+
+QString MissionSystem::currentStepNpcId() const {
+    if (m_currentIndex < 0 || m_currentIndex >= static_cast<int>(m_missions.size())) return QString();
+    const auto &steps = m_missions[m_currentIndex].steps;
+    return (m_stepIndex >= 0 && m_stepIndex < static_cast<int>(steps.size())) ? steps[m_stepIndex].npcId : QString();
+}
+
+void MissionSystem::setTimerPaused(bool paused) {
+    if (m_timerPaused != paused) {
+        m_timerPaused = paused;
+        emit progressChanged();
+    }
+}
+
+void MissionSystem::setDynamicBlockedEdges(const QList<int> &edges) {
+    m_dynamicBlocked.assign(edges.begin(), edges.end());
+    m_activeBlocked.clear();
+    if (!m_missions.empty() && m_currentIndex >= 0 && m_currentIndex < static_cast<int>(m_missions.size())) {
+        for (int e : m_missions[m_currentIndex].blockedEdges) m_activeBlocked.insert(e);
+    }
+    for (int e : m_dynamicBlocked) m_activeBlocked.insert(e);
+
+    if (!m_missions.empty() && m_currentIndex >= 0 && !m_campaignComplete) {
+        const RoadSnap s1 = snapToRoad(static_cast<float>(m_playerCarPos.x()), static_cast<float>(m_playerCarPos.y()), false);
+        const RoadSnap s2 = snapToRoad(static_cast<float>(m_targetPos.x()), static_cast<float>(m_targetPos.y()), true);
+        float d = 0.0f;
+        if (routeAStar(s1, s2, m_activeBlocked, d, m_currentPoly)) {
+            m_routedDistM = d;
+        }
+        rebuildMeshes(m_currentPoly);
+        emit progressChanged();
+    }
+    if (m_minimap) {
+        QVariantList vList;
+        vList.reserve(static_cast<int>(m_activeBlocked.size()));
+        for (int e : m_activeBlocked) vList.append(e);
+        m_minimap->setBlockedEdges(vList);
+    }
+}
+
+bool MissionSystem::completeCurrentInteractStep() {
+    if (m_missions.empty() || m_campaignComplete || m_seqPhase != SeqActiveStep) return false;
+    MissionDef &md = m_missions[m_currentIndex];
+    if (m_stepIndex < 0 || m_stepIndex >= static_cast<int>(md.steps.size())) return false;
+    MissionStep &curSt = md.steps[m_stepIndex];
+    if (curSt.type != QLatin1String("interact_npc") &&
+        curSt.type != QLatin1String("station_rescue") &&
+        curSt.type != QLatin1String("download_signal") &&
+        curSt.type != QLatin1String("anchor_assault") &&
+        curSt.type != QLatin1String("retrieve") &&
+        curSt.type != QLatin1String("activate_relay") &&
+        curSt.type != QLatin1String("charge_vajra") &&
+        curSt.type != QLatin1String("boss_strike")) {
+        return false;
+    }
+
+    curSt.completed = true;
+    if (m_dialogue && !curSt.dialogueOnComplete.isEmpty()) {
+        m_dialogue->playDialogue(curSt.dialogueOnComplete, true);
+    }
+    emit stepCompleted(md.id, curSt.id, QStringLiteral("sfx_step_complete"));
+    if (m_stepIndex + 1 < static_cast<int>(md.steps.size())) {
+        if (curSt.type == QLatin1String("interact_npc")) {
+            m_toastTitle = QStringLiteral("PROFESSOR SEN ABOARD");
+            m_toastMessage = QStringLiteral("Drive to Signal Processing Lab (Prajukti Bhavan)");
+        } else if (curSt.type == QLatin1String("station_rescue") && md.id == QLatin1String("M06")) {
+            m_toastTitle = QStringLiteral("SCHOOL GROUP SAFE");
+            m_toastMessage = QStringLiteral("Families are sheltered and the student radio team is on the network");
+        } else if (curSt.type == QLatin1String("station_rescue")) {
+            m_toastTitle = QStringLiteral("STATION RESCUE COMPLETE");
+            m_toastMessage = QStringLiteral("Retrieve the backup signal recording on Platform 1");
+        } else if (curSt.type == QLatin1String("download_signal")) {
+            m_toastTitle = QStringLiteral("SIGNAL RECORDING RECOVERED");
+            m_toastMessage = QStringLiteral("Return to JU Gate 3 Emergency Shelter");
+        } else {
+            m_toastTitle = QStringLiteral("FIELD OBJECTIVE COMPLETE");
+            m_toastMessage = curSt.text;
+        }
+        m_toastVisible = true;
+        m_toastTimer = 3.5f;
+        emit toastChanged();
+        const QString nextType = md.steps[m_stepIndex + 1].type;
+        const bool nextNeedsInteract = nextType == QLatin1String("interact_npc") ||
+                                       nextType == QLatin1String("station_rescue") ||
+                                       nextType == QLatin1String("download_signal") ||
+                                       nextType == QLatin1String("anchor_assault") ||
+                                       nextType == QLatin1String("retrieve") ||
+                                       nextType == QLatin1String("activate_relay") ||
+                                       nextType == QLatin1String("charge_vajra") ||
+                                       nextType == QLatin1String("boss_strike");
+        activateStep(m_stepIndex + 1, !nextNeedsInteract);
+        return true;
+    }
+
+    // The final field interaction completes the mission just like a final
+    // arrival step. Previously custom end-of-mission interactions could never
+    // advance the campaign because this helper only handled intermediate steps.
+    m_passengersCount = std::max(0, m_passengersCount + md.passengersDelta);
+    emit progressChanged();
+    m_toastTitle = QStringLiteral("OBJECTIVE COMPLETE • %1").arg(md.id);
+    m_toastMessage = curSt.text;
+    m_toastVisible = true;
+    m_toastTimer = 3.5f;
+    emit toastChanged();
+    emit objectiveArrived(md.id, md.title, targetName(), QStringLiteral("sfx_pickup_arrived"));
+    emit missionCompleted(md.id, md.nextMissionId);
+    setSequencePhase(SeqCompleteCard);
+    return true;
 }
 
 QString MissionSystem::currentStepText() const {

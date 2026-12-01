@@ -161,12 +161,18 @@ void GateController::setLocked(bool locked) {
 
 void GateController::forceOpen() {
     m_isJammed = false;
+    m_isLocked = false;
     m_state = Open;
     m_openFactor = 1.0f;
     m_animTimer = 0.0f;
     emit stateChanged();
     emit openFactorChanged();
     emit gateOpenEnd();
+}
+
+void GateController::forceCloseAndLock() {
+    m_isLocked = true;
+    startClosing();
 }
 
 void GateController::forceJam() {

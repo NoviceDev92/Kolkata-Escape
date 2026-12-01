@@ -1,10 +1,12 @@
 #pragma once
 
 #include <QImage>
+#include <QJsonObject>
 #include <QObject>
 #include <QString>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QVector3D>
 
 class CheckpointSystem;
 class CutsceneSystem;
@@ -15,6 +17,15 @@ class Minimap;
 class MissionSystem;
 class VehicleController;
 class Act0System;
+class PlayerCharacter;
+class NpcSystem;
+class NpcTaskSystem;
+class TrafficSystem;
+class InvasionDirector;
+class RoadObstacleSystem;
+class VfxSystem;
+class RailwaySystem;
+class AlienFleet;
 
 class GameManager : public QObject {
     Q_OBJECT
@@ -49,6 +60,42 @@ class GameManager : public QObject {
     Q_PROPERTY(QVariantList briefingArtUrls READ briefingArtUrls NOTIFY briefingArtChanged)
     Q_PROPERTY(QString gameOverReason READ gameOverReason NOTIFY stateChanged)
 
+    // Part 2: Same-morning revised opening & M01 Rescue Prof. Sen state
+    Q_PROPERTY(int openingStage READ openingStage NOTIFY openingStageChanged)
+    Q_PROPERTY(QString timeBadgeText READ timeBadgeText NOTIFY openingStageChanged)
+    Q_PROPERTY(bool attackStarted READ attackStarted NOTIFY openingStageChanged)
+    Q_PROPERTY(bool cellNetworkUnavailable READ cellNetworkUnavailable NOTIFY openingStageChanged)
+    Q_PROPERTY(bool phoneCallsDisabled READ phoneCallsDisabled NOTIFY openingStageChanged)
+    Q_PROPERTY(bool phoneCallActive READ phoneCallActive NOTIFY openingStageChanged)
+    Q_PROPERTY(QString phoneCallStatus READ phoneCallStatus NOTIFY openingStageChanged)
+    Q_PROPERTY(bool showLabBenchReadout READ showLabBenchReadout NOTIFY openingStageChanged)
+    Q_PROPERTY(bool repairGearAvailable READ repairGearAvailable NOTIFY openingStageChanged)
+    Q_PROPERTY(QVector3D repairGearPos READ repairGearPos NOTIFY openingStageChanged)
+
+    // Part 3: M02 The Last Local state & visual anchors
+    Q_PROPERTY(bool m01Complete READ m01Complete NOTIFY openingStageChanged)
+    Q_PROPERTY(bool m02Complete READ m02Complete NOTIFY openingStageChanged)
+    Q_PROPERTY(bool m03Available READ m03Available NOTIFY openingStageChanged)
+    Q_PROPERTY(bool signalRecordingRecovered READ signalRecordingRecovered NOTIFY openingStageChanged)
+    Q_PROPERTY(bool kaelVorBroadcastActive READ kaelVorBroadcastActive NOTIFY openingStageChanged)
+    Q_PROPERTY(QVector3D kaelVorHologramPos READ kaelVorHologramPos NOTIFY openingStageChanged)
+    Q_PROPERTY(float kaelVorHologramYaw READ kaelVorHologramYaw NOTIFY openingStageChanged)
+    Q_PROPERTY(QVector3D signalConsolePos READ signalConsolePos NOTIFY openingStageChanged)
+    Q_PROPERTY(QVector3D jammedGatePos READ jammedGatePos NOTIFY openingStageChanged)
+    Q_PROPERTY(bool jammedGateOpen READ jammedGateOpen NOTIFY openingStageChanged)
+    Q_PROPERTY(QVector3D assemblyPointPos READ assemblyPointPos NOTIFY openingStageChanged)
+    Q_PROPERTY(bool showM02AnalysisPanel READ showM02AnalysisPanel NOTIFY openingStageChanged)
+    Q_PROPERTY(bool stationSceneActive READ stationSceneActive NOTIFY openingStageChanged)
+    Q_PROPERTY(int assemblySafeCount READ assemblySafeCount NOTIFY openingStageChanged)
+    Q_PROPERTY(int peopleSaved READ peopleSaved NOTIFY openingStageChanged)
+    Q_PROPERTY(bool anchorOneDisabled READ anchorOneDisabled NOTIFY openingStageChanged)
+    Q_PROPERTY(bool anchorTwoDisabled READ anchorTwoDisabled NOTIFY openingStageChanged)
+    Q_PROPERTY(bool anchorThreeDisabled READ anchorThreeDisabled NOTIFY openingStageChanged)
+    Q_PROPERTY(bool finalBossEncounterActive READ finalBossEncounterActive NOTIFY finalBossChanged)
+    Q_PROPERTY(float finalBossTime READ finalBossTime NOTIFY finalBossChanged)
+    Q_PROPERTY(int finalBossPhase READ finalBossPhase NOTIFY finalBossChanged)
+    Q_PROPERTY(QVector3D finalBossCenter READ finalBossCenter NOTIFY finalBossChanged)
+
 public:
     enum GameState {
         MainMenu = 0,
@@ -72,12 +119,46 @@ public:
     };
     Q_ENUM(IntroPhase)
 
+    // A canonical comic sequence can establish a new campaign or replay as a
+    // presentation-only sequence from the pause/settings menu.
+    enum StoryPlayback {
+        StoryPlaybackNone = 0,
+        StoryPlaybackNewGame,
+        StoryPlaybackReplay,
+        StoryPlaybackM02Opening,
+        StoryPlaybackM02StationArrival,
+        StoryPlaybackM02KaelVor,
+        StoryPlaybackM02Ending,
+        StoryPlaybackCampaignBriefing,
+        StoryPlaybackFinale
+    };
+    Q_ENUM(StoryPlayback)
+
     enum Difficulty {
         Easy = 0,
         Normal = 1,
         Hard = 2
     };
     Q_ENUM(Difficulty)
+
+    enum OpeningStage {
+        StageNone = 0,
+        StagePeacefulMorningCall1 = 1,
+        StageSkyFracture = 2,
+        StageEmergencyCall2 = 3,
+        StageM01Active = 4,
+        StageM01LabArrival = 5,
+        StageM01Complete = 6,
+        StageM02LabDiscovery = 7,
+        StageM02PhaseADrive = 8,
+        StageM02PhaseBRescue = 9,
+        StageM02PhaseCSignal = 10,
+        StageM02KaelVorBroadcast = 11,
+        StageM02EscapeDrive = 12,
+        StageM02ShelterArrival = 13,
+        StageM02Complete = 14
+    };
+    Q_ENUM(OpeningStage)
 
     explicit GameManager(QObject *parent = nullptr);
 
@@ -88,7 +169,59 @@ public:
                     EventScheduler *events = nullptr,
                     Minimap *minimap = nullptr);
     void setDamageAndAct0(DamageStateSystem *dmg, Act0System *act0) { m_damage = dmg; m_act0 = act0; }
+    void setCharacterSystems(PlayerCharacter *player, NpcSystem *npcs, NpcTaskSystem *tasks);
+    void setPart2Systems(TrafficSystem *traffic, InvasionDirector *invasion,
+                         RoadObstacleSystem *obstacles, VfxSystem *vfx);
+    void setM02Systems(RailwaySystem *railway, AlienFleet *fleet);
     Q_INVOKABLE void tick(float dt);
+
+    int openingStage() const { return static_cast<int>(m_openingStage); }
+    QString timeBadgeText() const;
+    bool attackStarted() const;
+    bool cellNetworkUnavailable() const { return m_cellNetworkUnavailable; }
+    bool phoneCallsDisabled() const { return m_cellNetworkUnavailable; }
+    bool phoneCallActive() const { return m_phoneCallActive; }
+    QString phoneCallStatus() const { return m_phoneCallStatus; }
+    bool showLabBenchReadout() const { return m_showLabBenchReadout; }
+    bool repairGearAvailable() const { return m_repairGearAvailable; }
+    QVector3D repairGearPos() const { return m_repairGearPos; }
+
+    bool m01Complete() const { return m_m01Complete; }
+    bool m02Complete() const { return m_m02Complete; }
+    bool m03Available() const { return m_m03Available; }
+    bool signalRecordingRecovered() const { return m_signalRecordingRecovered; }
+    bool kaelVorBroadcastActive() const { return m_openingStage == StageM02KaelVorBroadcast; }
+    QVector3D kaelVorHologramPos() const { return m_kaelVorHologramPos; }
+    float kaelVorHologramYaw() const { return m_kaelVorHologramYaw; }
+    QVector3D signalConsolePos() const { return m_signalConsolePos; }
+    QVector3D jammedGatePos() const { return m_jammedGatePos; }
+    bool jammedGateOpen() const { return m_jammedGateOpen; }
+    QVector3D assemblyPointPos() const { return m_assemblyPointPos; }
+    bool showM02AnalysisPanel() const { return m_showM02AnalysisPanel; }
+    bool stationSceneActive() const {
+        return m_openingStage >= StageM02PhaseADrive && m_openingStage <= StageM02EscapeDrive;
+    }
+    int assemblySafeCount() const;
+    int peopleSaved() const;
+    bool anchorOneDisabled() const { return m_anchorOneDisabled; }
+    bool anchorTwoDisabled() const { return m_anchorTwoDisabled; }
+    bool anchorThreeDisabled() const { return m_anchorThreeDisabled; }
+    bool finalBossEncounterActive() const { return m_finalBossEncounterActive; }
+    float finalBossTime() const { return m_finalBossTimer; }
+    int finalBossPhase() const;
+    QVector3D finalBossCenter() const { return m_finalBossCenter; }
+
+    Q_INVOKABLE void onSkyFractureFinished();
+    Q_INVOKABLE void skipPhoneCallAndAdvance();
+    Q_INVOKABLE void triggerPhaseBSkyFracture();
+    Q_INVOKABLE void beginM01RescueMission();
+    Q_INVOKABLE void dismissLabCompletion();
+    Q_INVOKABLE void advanceM01ToM02();
+    Q_INVOKABLE void enterM02StationRescuePhase();
+    Q_INVOKABLE void triggerKaelVorBroadcast();
+    Q_INVOKABLE void beginM02EscapeDrive();
+    Q_INVOKABLE void enterM02ShelterArrival();
+    Q_INVOKABLE void dismissM02Completion();
 
     int state() const { return static_cast<int>(m_state); }
     int introPhase() const { return static_cast<int>(m_introPhase); }
@@ -137,9 +270,13 @@ public:
     Q_INVOKABLE void setIntroPhase(int phase);
     Q_INVOKABLE void finishBriefingAndStartPrologue();
     Q_INVOKABLE void replayIntroCinematic(bool forceRebake = false);
+    void onStoryDeckFinished(const QString &deckId);
     Q_INVOKABLE void emitMenuSound(const QString &eventName);
     Q_INVOKABLE void captureBriefingArt(int index, const QImage &grabbedImage);
     Q_INVOKABLE void captureSlotThumbnail(const QImage &grabbedImage);
+    Q_INVOKABLE void skipFinalBossEncounter();
+    Q_INVOKABLE void beginFinalBossEncounter();
+    Q_INVOKABLE void setFinalBossTimeForTest(float timeSec);
 
 signals:
     void stateChanged();
@@ -153,11 +290,23 @@ signals:
     void exploreLocationRequested(float x, float y, float z, float yawDeg, float pitchDeg);
     void requestSlotThumbnailCapture();
     void sandboxResetRequested();
+    void openingStageChanged();
+    void phaseBSkyFractureRequested();
+    void storyDeckRequested(const QString &deckId);
+    void finalBossChanged();
 
 private:
     void loadSettings();
     void saveSettings();
     void applyDifficultyToSystems();
+    void setupM02StationEntitiesAndTasks();
+    void spawnCampaignRescueGroup(const QString &missionId);
+    void secureCampaignRescueGroup(const QString &missionId, const QString &stepId);
+    QJsonObject checkpointContext() const;
+    void restoreCheckpointContext(const QJsonObject &context);
+    void ensureProfessorSenSpawned(float worldX, float worldZ);
+    void onM02TaskCompleted(const QString &taskId);
+    void finishFinalBossEncounter();
     QString slotJsonPath(int slotIndex) const;
     QString slotThumbPath(int slotIndex) const;
     void refreshBriefingArtUrls();
@@ -171,7 +320,50 @@ private:
     Minimap *m_minimap = nullptr;
     DamageStateSystem *m_damage = nullptr;
     Act0System *m_act0 = nullptr;
+    PlayerCharacter *m_playerChar = nullptr;
+    NpcSystem *m_npcSys = nullptr;
+    NpcTaskSystem *m_taskSys = nullptr;
+    TrafficSystem *m_traffic = nullptr;
+    InvasionDirector *m_invasion = nullptr;
+    RoadObstacleSystem *m_obstacles = nullptr;
+    VfxSystem *m_vfx = nullptr;
+    RailwaySystem *m_railway = nullptr;
+    AlienFleet *m_alienFleet = nullptr;
     QString m_gameOverReason;
+
+    OpeningStage m_openingStage = StageNone;
+    bool m_cellNetworkUnavailable = false;
+    bool m_phoneCallActive = false;
+    QString m_phoneCallStatus;
+    bool m_showLabBenchReadout = false;
+    bool m_repairGearAvailable = false;
+    // Valid roadside position on the Bijoygarh approach, near the M01 route.
+    QVector3D m_repairGearPos{-864.0f, 0.8f, 820.0f};
+    bool m_m01Complete = false;
+    bool m_m02Complete = false;
+    bool m_m03Available = false;
+    bool m_signalRecordingRecovered = false;
+    bool m_showM02AnalysisPanel = false;
+    bool m_jammedGateOpen = false;
+    bool m_m02StationPrepared = false;
+    bool m_anchorOneDisabled = false;
+    bool m_anchorTwoDisabled = false;
+    bool m_anchorThreeDisabled = false;
+    bool m_finalBossEncounterActive = false;
+    bool m_finalBossResolved = false;
+    bool m_finalBossTestFreeze = false;
+    float m_finalBossTimer = 0.0f;
+    float m_finalBossNotifyTimer = 0.0f;
+    QVector3D m_finalBossCenter;
+    QVector3D m_kaelVorHologramPos{371.7f, 58.0f, 95.0f};
+    float m_kaelVorHologramYaw = 0.0f;
+    QVector3D m_signalConsolePos{356.0f, 0.9f, 175.0f};
+    QVector3D m_jammedGatePos{352.0f, 0.0f, 198.0f};
+    QVector3D m_assemblyPointPos{346.0f, 0.0f, 192.0f};
+    float m_stageTimer = 0.0f;
+    float m_checkpointAutosaveTimer = 0.0f;
+    bool m_warn60Sent = false;
+    bool m_warn25Sent = false;
 
     GameState m_state = MainMenu;
     GameState m_prePauseState = Playing;
@@ -180,6 +372,9 @@ private:
     Difficulty m_difficulty = Normal;
     bool m_storyActive = false;
     bool m_introSeen = false;
+    StoryPlayback m_storyPlayback = StoryPlaybackNone;
+    GameState m_replayReturnState = MainMenu;
+    IntroPhase m_replayReturnIntroPhase = IntroSlides;
     float m_playTimeSec = 0.0f;
 
     int m_graphicsPreset = 1; // 0: Low, 1: Medium, 2: High

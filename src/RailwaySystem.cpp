@@ -1032,6 +1032,7 @@ void RailwaySystem::toggleCrossingTest() {
         if (lc.shouldClose && !lc.bellFired) {
             lc.bellFired = true;
             qInfo() << "[AudioHook] Triggered 'sfx_crossing_bell' at crossing" << lc.id << lc.roadName;
+            emit audioCueRequested(QStringLiteral("sfx_crossing_bell"));
         }
         if (!lc.shouldClose) lc.bellFired = false;
     }
@@ -1162,6 +1163,58 @@ void RailwaySystem::toggleCrowdDensity() {
     emit liveUpdated();
 }
 
+void RailwaySystem::triggerM02StationDisaster() {
+    if (m_tracks.empty()) return;
+    const int tIdx = (m_upTrackIdx >= 0 && m_upTrackIdx < static_cast<int>(m_tracks.size())) ? m_upTrackIdx : 0;
+    for (auto &tr : m_trains) {
+        tr.active = false;
+    }
+    auto &tr = m_trains[0];
+    tr.active = true;
+    tr.id = m_nextTrainId++;
+    tr.trackIdx = tIdx;
+    tr.dir = 1;
+    tr.s = m_tracks[tIdx].stationS;
+    tr.targetStopS = tr.s;
+    tr.isExpress = false;
+    tr.speedMs = 0.0f;
+    tr.phase = TrainTrapped;
+    tr.doorOpenFrac = 1.0f;
+    tr.stoppedOnce = true;
+    tr.derailRollDeg = 8.5f;
+    tr.trainNo = QStringLiteral("34419");
+    tr.destination = QStringLiteral("SEALDAH (STRANDED)");
+    tr.destinationBn = QString::fromUtf8("শিয়ালদহ (আটকে)");
+
+    m_tracksBlocked = true;
+    m_crowdPanic = true;
+    m_stationDamageLevel = 0.72f;
+    m_paAnnouncementText = QStringLiteral("জরুরি ঘোষণা: ১নং প্ল্যাটফর্মে ৩৪৪১৯ লোকাল বিকল! দ্রুত নিরাপদ স্থানে সরুন!");
+    m_paTimer = 8.0f;
+
+    if (m_vfx) {
+        m_vfx->spawnBuildingDamage(m_stationOrigin + QVector3D(0, 2.5f, 0), m_stationYawDeg, 1.4f);
+        m_vfx->spawnSmoke(stationLocalToWorld(-4.0f, 3.2f, -8.0f), 2.1f, 18.0f);
+        m_vfx->spawnSmoke(stationLocalToWorld(-12.0f, 3.6f, 12.0f), 1.6f, 16.0f);
+        m_vfx->spawnSparks(stationLocalToWorld(-8.5f, 4.2f, 4.0f), QVector3D(0, -1, 0), 22, QColor(90, 235, 255));
+    }
+    emit liveUpdated();
+    qInfo() << "[RailwaySystem] M02 Station Disaster active: stranded EMU 34419 at Platform 1, sparks & smoke.";
+}
+
+void RailwaySystem::clearM02StationDisaster() {
+    m_tracksBlocked = false;
+    m_crowdPanic = false;
+    m_stationDamageLevel = 0.0f;
+    for (auto &tr : m_trains) {
+        tr.active = false;
+        tr.derailRollDeg = 0.0f;
+    }
+    spawnTrainNow(0, false);
+    spawnTrainNow(1, false);
+    emit liveUpdated();
+}
+
 void RailwaySystem::updateTrains(float dt, const QVector3D &carPos) {
     // Spawn timers
     m_nextSpawnUpTimer -= dt;
@@ -1201,6 +1254,7 @@ void RailwaySystem::updateTrains(float dt, const QVector3D &carPos) {
             if (!tr.stoppedOnce && distToStop <= reqBrakeDist + 2.0f && distToStop > 0.0f) {
                 tr.phase = TrainBraking;
                 qInfo() << "[AudioHook] Triggered 'sfx_train_brake_squeal' for" << tr.trainNo;
+                emit audioCueRequested(QStringLiteral("sfx_train_brake_squeal"));
                 m_paAnnouncementText = QStringLiteral("যাত্রীসাধারণের দৃষ্টি আকর্ষণ করছি: %1 %2 লোকাল ১নং প্ল্যাটফর্মে আসছে / Attention: %1 %2 EMU arriving")
                                            .arg(tr.trainNo, tr.destination);
                 m_paTimer = 6.0f;
@@ -1215,6 +1269,7 @@ void RailwaySystem::updateTrains(float dt, const QVector3D &carPos) {
                 if (!tr.doorChimeFired) {
                     tr.doorChimeFired = true;
                     qInfo() << "[AudioHook] Triggered 'sfx_train_door_chime' (open) for" << tr.trainNo;
+                    emit audioCueRequested(QStringLiteral("sfx_train_door_chime"));
                 }
             } else {
                 const float decel = (tr.speedMs * tr.speedMs) / std::max(1.0f, 2.0f * distToStop);
@@ -1228,6 +1283,8 @@ void RailwaySystem::updateTrains(float dt, const QVector3D &carPos) {
                 if (!tr.hornFired) {
                     tr.hornFired = true;
                     qInfo() << "[AudioHook] Triggered 'sfx_train_door_beep' & 'sfx_train_horn' for" << tr.trainNo;
+                    emit audioCueRequested(QStringLiteral("sfx_train_door_beep"));
+                    emit audioCueRequested(QStringLiteral("sfx_train_horn"));
                 }
             }
             if (tr.dwellTimer <= 0.0f && !m_tracksBlocked) {
@@ -1444,6 +1501,7 @@ void RailwaySystem::tick(float dt, const QVector3D &carPos) {
         if (wantClose && !lc.bellFired) {
             lc.bellFired = true;
             qInfo() << "[AudioHook] Triggered 'sfx_crossing_bell' at crossing" << lc.id << lc.roadName;
+            emit audioCueRequested(QStringLiteral("sfx_crossing_bell"));
         } else if (!wantClose) {
             lc.bellFired = false;
         }

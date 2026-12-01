@@ -94,16 +94,22 @@ Rectangle {
                 Button {
                     width: 170; height: 42
                     text: "Rematch"
+                    onPressed: if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_select")
+                    onHoveredChanged: if (hovered && typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
                     onClicked: if (resRoot.raceMgr) resRoot.raceMgr.rematch()
                 }
                 Button {
                     width: 190; height: 42
                     text: "New Starting Point"
+                    onPressed: if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_select")
+                    onHoveredChanged: if (hovered && typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
                     onClicked: if (resRoot.raceMgr) resRoot.raceMgr.changeStartPoint()
                 }
                 Button {
                     width: 170; height: 42
                     text: "Return to Menu"
+                    onPressed: if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_back")
+                    onHoveredChanged: if (hovered && typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
                     onClicked: if (resRoot.raceMgr) resRoot.raceMgr.exitToMainMenu()
                 }
             }

@@ -46,8 +46,11 @@ class MissionSystem : public QObject {
     Q_PROPERTY(int stepIndex READ stepIndex NOTIFY sequenceChanged)
     Q_PROPERTY(int stepCount READ stepCount NOTIFY sequenceChanged)
     Q_PROPERTY(QString currentStepId READ currentStepId NOTIFY sequenceChanged)
+    Q_PROPERTY(QString currentStepType READ currentStepType NOTIFY sequenceChanged)
+    Q_PROPERTY(QString currentStepNpcId READ currentStepNpcId NOTIFY sequenceChanged)
     Q_PROPERTY(QString currentStepText READ currentStepText NOTIFY sequenceChanged)
     Q_PROPERTY(QString currentStepHint READ currentStepHint NOTIFY sequenceChanged)
+    Q_PROPERTY(bool timerPaused READ timerPaused WRITE setTimerPaused NOTIFY progressChanged)
     Q_PROPERTY(float hintOpacity READ hintOpacity NOTIFY sequenceChanged)
     Q_PROPERTY(QVariantList stepList READ stepList NOTIFY sequenceChanged)
     Q_PROPERTY(QString storyReason READ storyReason NOTIFY missionChanged)
@@ -120,6 +123,7 @@ public:
         QString hint;
         QString markerRole;
         QString targetLocationId;
+        QString npcId;
         bool hasExplicitCoords = false;
         float explicitEastM = 0.0f;
         float explicitNorthM = 0.0f;
@@ -207,20 +211,27 @@ public:
     Q_INVOKABLE void update(float worldX, float worldY, float worldZ, float speedKmh, float dt);
     Q_INVOKABLE void updateCameraDistance(float camX, float camY, float camZ);
     Q_INVOKABLE void beginPrologueSequence();
+    Q_INVOKABLE void setSequencePhase(SequencePhase phase);
     Q_INVOKABLE void skipSequencePhase();
     Q_INVOKABLE void skipCurrentStep();
     Q_INVOKABLE void skipCurrentMission();
+    Q_INVOKABLE bool completeCurrentInteractStep();
+    Q_INVOKABLE void setDynamicBlockedEdges(const QList<int> &edges);
+    Q_INVOKABLE void setTimerPaused(bool paused);
+    bool timerPaused() const { return m_timerPaused; }
     Q_INVOKABLE void failMission(const QString &reason);
     Q_INVOKABLE void openGarageFromComplete();
     Q_INVOKABLE void printMissionStateAndRuleCheck() const;
     Q_INVOKABLE void restartCampaign();
     Q_INVOKABLE bool activateMissionById(const QString &id, bool buildRouteFromStart = true);
+    Q_INVOKABLE bool restoreCurrentStep(const QString &stepId);
     Q_INVOKABLE void setDifficulty(int difficulty);
     Q_INVOKABLE void setPassengersCount(int count);
     Q_INVOKABLE QVariantList minimapMarkers() const;
 
     void setOnFootMode(bool onFoot);
     bool onFootMode() const { return m_onFootMode; }
+    bool resolveLocationCoords(const QString &idOrRole, float &outEast, float &outNorth) const;
 
     int missionCount() const { return static_cast<int>(m_missions.size()); }
     int missionIndex() const { return m_currentIndex; }
@@ -250,6 +261,8 @@ public:
     int stepIndex() const { return m_stepIndex; }
     int stepCount() const;
     QString currentStepId() const;
+    QString currentStepType() const;
+    QString currentStepNpcId() const;
     QString currentStepText() const;
     QString currentStepHint() const;
     float hintOpacity() const;
@@ -336,7 +349,6 @@ private:
                     float &outDistM, std::vector<QPointF> &outPoly) const;
     void activateMission(int index, bool buildRouteFromStart);
     void activateStep(int stepIdx, bool withReveal);
-    void setSequencePhase(SequencePhase phase);
     void evaluateRevealCamera(float tNorm);
     void rebuildMeshes(const std::vector<QPointF> &gpsPoly);
 
@@ -385,6 +397,8 @@ private:
     float m_totalStoryKm = 0.0f;
 
     std::unordered_set<int> m_activeBlocked;
+    std::vector<int> m_dynamicBlocked;
+    bool m_timerPaused = false;
     std::vector<QPointF> m_currentPoly;
     QPointF m_lastRoutePlayerPos{1e9, 1e9};
     QPointF m_lastMarkerPlayerPos{-120.5, 166.0};

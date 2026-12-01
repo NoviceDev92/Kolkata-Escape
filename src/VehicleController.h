@@ -13,6 +13,7 @@
 
 class CampusBuilder;
 class CrashFXSystem;
+class RoadObstacleSystem;
 class StreetFurniture;
 class TrafficSystem;
 
@@ -82,6 +83,10 @@ class VehicleController : public QObject {
     Q_PROPERTY(float accelPedalPitch READ accelPedalPitch NOTIFY drivetrainChanged)
     Q_PROPERTY(float brakePedalPitch READ brakePedalPitch NOTIFY drivetrainChanged)
     Q_PROPERTY(float crackLevel READ crackLevel WRITE setCrackLevel NOTIFY crackLevelChanged)
+    Q_PROPERTY(float rightDoorDeg READ rightDoorDeg NOTIFY doorsChanged)
+    Q_PROPERTY(float leftDoorDeg READ leftDoorDeg NOTIFY doorsChanged)
+    Q_PROPERTY(bool driverSeated READ driverSeated NOTIFY doorsChanged)
+    Q_PROPERTY(int passengerCount READ passengerCount NOTIFY doorsChanged)
 
     // Crash Realism: Per-zone damage (0..100), deformation, vignette & feel
     Q_PROPERTY(float frontDamage READ frontDamage NOTIFY crashStateChanged)
@@ -158,6 +163,7 @@ public:
     explicit VehicleController(QObject *parent = nullptr);
 
     void initialize(const MapLoader *loader, StreetFurniture *furniture, TrafficSystem *traffic, CrashFXSystem *crashFx = nullptr);
+    void setRoadObstacleSystem(const RoadObstacleSystem *obs) { m_roadObstacles = obs; }
 
     // QML-invokable controls
     Q_INVOKABLE void update(float frameDt, bool lookBehind);
@@ -197,11 +203,17 @@ public:
     Q_INVOKABLE bool isEmpDisabled() const { return m_empDisableTimer > 0.0f; }
     Q_INVOKABLE void setCrackLevel(float level);
     Q_INVOKABLE void repairVehicle();
+    // Story-mode field repair. This restores existing vehicle health rather
+    // than introducing a separate HP pool.
+    Q_INVOKABLE float repairByPercent(float percentage);
     Q_INVOKABLE void teleportToPose(float x, float y, float z, float yawDeg);
     Q_INVOKABLE void setHealthAndZones(float health, float frontDmg, float rearDmg, float leftDmg, float rightDmg);
     Q_INVOKABLE void applyEasyRegen(float dt);
     Q_INVOKABLE void printZoneDamageDebug();
     Q_INVOKABLE void setDamageDifficultyScale(float scale);
+    Q_INVOKABLE void setDoors(float rightDeg, float leftDeg);
+    Q_INVOKABLE void setDriverSeated(bool seated);
+    Q_INVOKABLE void setPassengerCount(int count);
     Q_INVOKABLE QString cockpitDiagnosisReport() const;
 
     GateController *gateController() { return &m_gateCtrl; }
@@ -214,6 +226,8 @@ public:
     float posX() const { return m_x; }
     float posY() const { return m_y; }
     float posZ() const { return m_z; }
+    float vx() const { return m_vx; }
+    float vz() const { return m_vz; }
     float verticalVel() const { return m_vy; }
     bool onGround() const { return m_onGround; }
     float yawDeg() const { return m_yawDeg; }
@@ -306,6 +320,10 @@ public:
 
     float physicsStepTimeMs() const { return m_physicsStepMs; }
     QString lastDebugReport() const { return m_debugReport; }
+    float rightDoorDeg() const { return m_rightDoorDeg; }
+    float leftDoorDeg() const { return m_leftDoorDeg; }
+    bool driverSeated() const { return m_driverSeated; }
+    int passengerCount() const { return m_passengerCount; }
 
 signals:
     void poseChanged();
@@ -316,6 +334,7 @@ signals:
     void cockpitMotionChanged();
     void crackLevelChanged();
     void crashStateChanged();
+    void doorsChanged();
     void audioEventRequested(const QString &eventName, float intensity);
     void inputChanged();
     void statsChanged();
@@ -364,6 +383,7 @@ private:
     StreetFurniture *m_furniture = nullptr;
     TrafficSystem *m_traffic = nullptr;
     CrashFXSystem *m_crashFx = nullptr;
+    const RoadObstacleSystem *m_roadObstacles = nullptr;
 
     // Static obstacles
     std::vector<StaticProp> m_staticProps;
@@ -495,5 +515,9 @@ private:
     float m_scrapeLogCooldown = 0.0f;
     float m_empDisableTimer = 0.0f;
     bool m_f6ZoneDebug = true;
+    float m_rightDoorDeg = 0.0f;
+    float m_leftDoorDeg = 0.0f;
+    bool m_driverSeated = true;
+    int m_passengerCount = 0;
 };
 

@@ -1,63 +1,694 @@
 {
   "version": 2,
   "dialogues": {
+    "DLG_PHASE_A_CALL1": {
+      "radio": false,
+      "lines": [
+        {
+          "speaker": "Prof. Sen (Phone)",
+          "text": "Good morning, Ramesh. Did you see the baseline telemetry from yesterday's Signal Lab run?",
+          "duration": 3.8,
+          "radio": false
+        },
+        {
+          "speaker": "Prof. Sen (Phone)",
+          "text": "There's a curious harmonic band around 4.2 GHz — completely steady, nothing like monsoon static. Drop by Prajukti Bhavan when you get in.",
+          "duration": 4.4,
+          "radio": false
+        },
+        {
+          "speaker": "Ramesh",
+          "text": "Strange to see a clean carrier wave in Kolkata noise. Heading through Gate 3 now — I'll stop by the lab in ten minutes.",
+          "duration": 3.6,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_PHASE_C_CALL2": {
+      "radio": false,
+      "lines": [
+        {
+          "speaker": "Prof. Sen (Urgent Call)",
+          "text": "Ramesh! Something just tore open the sky over South Kolkata! Shockwaves knocked out the transformers near Bijoygarh!",
+          "duration": 4.0,
+          "radio": false
+        },
+        {
+          "speaker": "Prof. Sen (Urgent Call)",
+          "text": "I'm stranded outside my residential lane by Bijoygarh College — fallen trees have trapped the road! Please reach me and get me back to Prajukti Bhavan!",
+          "duration": 4.2,
+          "radio": false
+        },
+        {
+          "speaker": "Prof. Sen (Static)",
+          "text": "Ramesh— [KSHHHT— INTERFERENCE] —signal's breaking— hurry before— [CALL DROPPED]",
+          "duration": 3.2,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_M01_START": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Ramesh",
+          "text": "Cellular network's dead! Hold tight, Professor — driving straight for Bijoygarh now.",
+          "duration": 3.6,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M01_OBSTACLE_HINT": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Ramesh",
+          "text": "Fallen tree right across Bijoygarh! Let's see what the front tow winch can pull aside — hold E in the cabin!",
+          "duration": 3.8,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M01_SEN_CONTACT": {
+      "radio": false,
+      "lines": [
+        {
+          "speaker": "Prof. Sen",
+          "text": "Thank heavens, Ramesh! Yesterday's Signal Lab harmonic wasn't interference — it was a precursor! Get us to Prajukti Bhavan quickly!",
+          "duration": 4.2,
+          "radio": false
+        },
+        {
+          "speaker": "Ramesh",
+          "text": "Hop in the front seat, Professor! Buckle up — streets are rough all the way back to Jadavpur.",
+          "duration": 3.4,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_M01_LAB_ARRIVAL": {
+      "radio": false,
+      "lines": [
+        {
+          "speaker": "Prof. Sen",
+          "text": "Prajukti Bhavan's backup UPS held! Look at the Signal Processing Lab rack — the monitors are booting right back up.",
+          "duration": 4.2,
+          "radio": false
+        },
+        {
+          "speaker": "Prof. Sen",
+          "text": "Incredible... the same anomalous waveform from yesterday is spiking across every frequency band above us. Let me isolate the trace!",
+          "duration": 4.4,
+          "radio": false
+        },
+        {
+          "speaker": "Ramesh",
+          "text": "Stay inside the lab where it's shielded, Professor. Tell me the moment you decode what's coming through that sky.",
+          "duration": 3.8,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_M02_LAB_DISCOVERY": {
+      "radio": false,
+      "lines": [
+        {
+          "speaker": "Prof. Sen",
+          "text": "Look at these readings, Ramesh. Yesterday's carrier wave and the sky-fracture spike share an identical pulse cadence. Something is transmitting this signal.",
+          "duration": 4.5,
+          "radio": false
+        },
+        {
+          "speaker": "Ramesh",
+          "text": "Can you trace its source?",
+          "duration": 2.4,
+          "radio": false
+        },
+        {
+          "speaker": "Prof. Sen",
+          "text": "Not from one bench alone. But Jadavpur Railway Station's signalling system runs an independent isolated backup recorder — it may have captured the complete event.",
+          "duration": 4.6,
+          "radio": false
+        },
+        {
+          "speaker": "Ramesh",
+          "text": "So we need to retrieve that recording?",
+          "duration": 2.6,
+          "radio": false
+        },
+        {
+          "speaker": "Prof. Sen",
+          "text": "Yes — hurry to Jadavpur Station! Take Mira with you — commuters will be trapped on the platforms. Stay on emergency local radio; cell towers are still dead.",
+          "duration": 4.6,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_M02_STATION_ARRIVE": {
+      "radio": false,
+      "lines": [
+        {
+          "speaker": "Mira",
+          "text": "The local EMU is trapped alongside Platform 1! The outer gate's jammed — pry it open so I can reach the injured commuters!",
+          "duration": 4.0,
+          "radio": false
+        },
+        {
+          "speaker": "Ramesh",
+          "text": "On it! Once the injured are treated and passengers are off the coaches, I'll grab the signal recording from the Platform 1 console.",
+          "duration": 4.0,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_M02_PASSENGERS_TREATED": {
+      "radio": false,
+      "lines": [
+        {
+          "speaker": "Mira",
+          "text": "That's the worst injuries stabilized! Our car only fits four passengers including me — hold the rest at the Platform Safe Assembly Point until backup reaches them!",
+          "duration": 4.4,
+          "radio": false
+        },
+        {
+          "speaker": "Ramesh",
+          "text": "Boarded passengers are strapped in. Now let's pull the backup recording from the Signal Control Panel!",
+          "duration": 3.4,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_M02_SIGNAL_DOWNLOADED": {
+      "radio": false,
+      "lines": [
+        {
+          "speaker": "Ramesh",
+          "text": "Signal archive secured! Full spectrum waveform saved — wait... the station displays are all overriding!",
+          "duration": 3.5,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_KAELVOR_BROADCAST": {
+      "radio": false,
+      "lines": [
+        {
+          "speaker": "KAEL-VOR (Sky Broadcast)",
+          "text": "People of this world. Your cities, your machines, your defiance — none of them will save you.",
+          "duration": 4.2,
+          "radio": false
+        },
+        {
+          "speaker": "KAEL-VOR (Sky Broadcast)",
+          "text": "My name is Kael-Vor. I command the forces that have entered your world.",
+          "duration": 4.0,
+          "radio": false
+        },
+        {
+          "speaker": "KAEL-VOR (Sky Broadcast)",
+          "text": "Your resistance is meaningless. Your world has already been claimed.",
+          "duration": 4.2,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_M02_ESCAPE_START": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Mira",
+          "text": "Energy surge hitting the eastern rail shed! Get everyone inside the hatchback and drive back to JU Gate 3 Shelter now!",
+          "duration": 4.2,
+          "radio": true
+        },
+        {
+          "speaker": "Prof. Sen (Radio)",
+          "text": "Ramesh, I heard the sky interference! I'm moving down JU's internal campus avenue toward Gate 3 Shelter right now — meet me at the bay!",
+          "duration": 4.4,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M02_GOPAL_INTRO": {
+      "radio": false,
+      "lines": [
+        {
+          "speaker": "Gopal (Mechanic)",
+          "text": "Thank goodness you made it through Gate 3! Pull that battered hatch beside my repair bay when you catch your breath — we'll reinforce her soon.",
+          "duration": 4.0,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_M02_SHELTER_END": {
+      "radio": false,
+      "lines": [
+        {
+          "speaker": "Prof. Sen",
+          "text": "This is exactly what I needed. The railway recorder captured the missing part of the signal.",
+          "duration": 3.8,
+          "radio": false
+        },
+        {
+          "speaker": "Ramesh",
+          "text": "Does this tell us who's behind all this?",
+          "duration": 2.6,
+          "radio": false
+        },
+        {
+          "speaker": "Prof. Sen",
+          "text": "Not yet. But it tells us that this attack is being coordinated. Someone is controlling it.",
+          "duration": 3.8,
+          "radio": false
+        },
+        {
+          "speaker": "Mira",
+          "text": "So this isn't just an invasion. It's planned.",
+          "duration": 3.0,
+          "radio": false
+        },
+        {
+          "speaker": "Prof. Sen",
+          "text": "Yes. And I think we've only just begun to understand it.",
+          "duration": 3.6,
+          "radio": false
+        }
+      ]
+    },
     "DLG_PROLOGUE_WALK": {
       "radio": false,
       "lines": [
         {
           "speaker": "Mira",
-          "text": "Ramesh, the ground's splitting! Get to the car — now!",
+          "text": "Ramesh, look at that fracture overhead! Stay near the car!",
           "duration": 2.6,
           "radio": false
         },
         {
           "speaker": "Ramesh",
-          "text": "Way ahead of you! Hop in — let's roll out of Gate 3!",
+          "text": "Cell towers are cutting out — let's move!",
           "duration": 2.4,
           "radio": false
         }
       ]
     },
-    "DLG_DUMMY_A": {
+    "DLG_M03_RESISTANCE": {
       "radio": true,
       "lines": [
         {
-          "speaker": "Control (Radio)",
-          "text": "Ramesh, commuters are trapped at 8B Terminal! Move fast — watch the clock.",
-          "duration": 4.2,
+          "speaker": "Mira (Radio)",
+          "text": "That first drive bought us a shelter, not an escape. The students are connecting the nearby hospital, school, and campus radios into one Jadavpur network.",
+          "duration": 4.6,
+          "radio": true
+        },
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "The station pulse repeats across this local area. If we keep these relays connected, we may find what is holding the Veil in place.",
+          "duration": 4.8,
           "radio": true
         }
       ]
     },
-    "DLG_STEP_M01_ARRIVE": {
+    "DLG_M04_CONVOY": {
       "radio": true,
       "lines": [
         {
-          "speaker": "Mira",
-          "text": "There they are! Pull into the bay and slow down so they can board.",
-          "duration": 3.5,
+          "speaker": "Mira (Radio)",
+          "text": "The bus is losing power at the hospital turn. Keep the lane open and get the students through together.",
+          "duration": 4.0,
           "radio": true
+        },
+        {
+          "speaker": "Ramesh",
+          "text": "I can clear the road. I can't tow the bus—tell them to stay close.",
+          "duration": 3.2,
+          "radio": false
         }
       ]
     },
-    "DLG_DUMMY_B": {
+    "DLG_M04_CONVOY_COMPLETE": {
       "radio": true,
       "lines": [
         {
-          "speaker": "Mira",
-          "text": "Everyone's aboard! Head east to Jadavpur Railway Station!",
+          "speaker": "Mira (Radio)",
+          "text": "Convoy's in. The hospital generator is online, and the students are unloading supplies.",
+          "duration": 3.8,
+          "radio": true
+        },
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "Good. Their backup equipment may help us compare the recorder data without risking the lab array.",
           "duration": 4.0,
           "radio": true
         }
       ]
     },
-    "DLG_STEP_M02_DONE": {
+    "DLG_M05_TRIAGE": {
       "radio": true,
       "lines": [
         {
+          "speaker": "Mira",
+          "text": "The doctors copied the phase data before the station went dark. We can help them keep the clinic running while they prepare it.",
+          "duration": 4.6,
+          "radio": false
+        },
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "The pattern repeats, but one component is missing. Bring the complete recording back to the lab.",
+          "duration": 4.1,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M06_SCHOOL": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Mira (Radio)",
+          "text": "Families are sheltering at the school. Their student radio caught the same pulse—no one leaves until we know the road is safe.",
+          "duration": 4.8,
+          "radio": true
+        },
+        {
           "speaker": "Ramesh",
-          "text": "Commuters are clear! Gopal, check what upgrades we can bolt onto this hatch.",
+          "text": "Then we get them a working signal and a safe route. One thing at a time.",
+          "duration": 3.2,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_M07_SKYBRIDGE": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Mira (Radio)",
+          "text": "The flyover repeater is our last link to Sen's lab. The drone sweep is closing in—cross while the deck is still holding.",
+          "duration": 4.4,
+          "radio": true
+        },
+        {
+          "speaker": "Ramesh",
+          "text": "Copy. If it starts falling, I reserve the right to say I told you so.",
+          "duration": 3.0,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_M08_SIGNAL_DISCOVERY": {
+      "radio": false,
+      "lines": [
+        {
+          "speaker": "Professor Sen",
+          "text": "The Veil bends around three synchronized Anchors. But this narrow band in the recording doesn't belong to the fleet.",
+          "duration": 4.8,
+          "radio": false
+        },
+        {
+          "speaker": "Ramesh",
+          "text": "Could it be interference?",
+          "duration": 2.5,
+          "radio": false
+        },
+        {
+          "speaker": "Professor Sen",
+          "text": "It answers the Anchor pulse instead of repeating it. I can't tell you who—or what—is sending it. Not yet.",
+          "duration": 4.7,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_M09_ECHO": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Mira (Radio)",
+          "text": "I'm at the station control desk. The second pattern is coming from beyond the Veil, but it changes whenever the Anchors pulse.",
+          "duration": 4.8,
+          "radio": true
+        },
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "Record it without transmitting. We need to understand the response before we risk calling anything back.",
+          "duration": 4.5,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M10_RELAY": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "The relay can give us a clean view of the eastern Anchor. Don't try to overpower it—find the resonance it is already using.",
+          "duration": 4.4,
+          "radio": true
+        },
+        {
+          "speaker": "Mira (Radio)",
+          "text": "The students have the frequency. Ramesh, send the reading when the interference drops.",
+          "duration": 3.7,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M11_ANCHOR_ONE": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Mira (Radio)",
+          "text": "First Anchor in sight. East relay has the counter-frequency—Ramesh, transmit on my mark!",
+          "duration": 4.2,
+          "radio": true
+        },
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "The field is collapsing. One down. Two remain, and the Veil is shifting south.",
           "duration": 3.8,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M12_SHIFT": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "The first Anchor's failure shifted the Veil's load into the south-east. That corridor may stay open, but the road surface is moving with it.",
+          "duration": 4.6,
+          "radio": true
+        },
+        {
+          "speaker": "Mira (Radio)",
+          "text": "I'll guide the student convoy behind you. Get to the bypass and tell me what the field is doing.",
+          "duration": 3.6,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M13_FRACTURE": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Mira (Radio)",
+          "text": "The second Anchor is under the southern fracture line. The students have mapped a path, but the ground keeps opening behind us.",
+          "duration": 4.3,
+          "radio": true
+        },
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "Mark the stable edge. The field is strongest below the park approach; do not cross the glowing seam.",
+          "duration": 4.0,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M14_ANCHOR_TWO": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Mira (Radio)",
+          "text": "Walkers are turning toward the student crews. You have a clear lane to the relay—send Sen's pattern!",
+          "duration": 4.0,
+          "radio": true
+        },
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "Second Anchor disabled. The remaining signal is converging on South City. That is where the final core is forming.",
+          "duration": 4.6,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M15_PERIMETER": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Mira (Radio)",
+          "text": "We have two gaps in the western radio chain. The students are moving families away from the perimeter while you restore the relay.",
+          "duration": 4.4,
+          "radio": true
+        },
+        {
+          "speaker": "Ramesh",
+          "text": "Keep them behind the buildings. I'll get your signal back.",
+          "duration": 2.8,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_M16_TRANSMITTER": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "We can send one narrow pulse through the gap between Anchor cycles. The equipment may burn out before we finish.",
+          "duration": 4.5,
+          "radio": true
+        },
+        {
+          "speaker": "Mira (Radio)",
+          "text": "Engineering team on the coils, computing team on timing, medics clear the generator area. Nobody works alone.",
+          "duration": 4.3,
+          "radio": true
+        },
+        {
+          "speaker": "Ramesh",
+          "text": "You built a radio out of half a lab and a bus battery. Let's make the call count.",
+          "duration": 3.4,
+          "radio": false
+        }
+      ]
+    },
+    "DLG_M16_RESPONSE": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "The pulse got through. Something answered from beyond the Veil—one clean return, then silence.",
+          "duration": 4.2,
+          "radio": true
+        },
+        {
+          "speaker": "Mira (Radio)",
+          "text": "Was it the fleet?",
+          "duration": 2.0,
+          "radio": true
+        },
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "No. It was listening. I don't know what we have called here, but the signal is real.",
+          "duration": 4.0,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M17_HARVESTER": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Mira (Radio)",
+          "text": "The Harvester is shielding the core! Student teams are drawing its fire. Ramesh, get to the exposed relay!",
+          "duration": 4.8,
+          "radio": true
+        },
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "The shield is slipping. This is the last Anchor—transmit now, then drive for the breach!",
+          "duration": 4.0,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M11_ARRIVAL": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Mira (Radio)",
+          "text": "First Anchor in sight. East relay has the counter-frequency. Ramesh, transmit on my mark!",
+          "duration": 4.2,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M11_DISABLED": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "The field is collapsing. One down, two remain. The Veil is shifting south.",
+          "duration": 3.8,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M14_ARRIVAL": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Mira (Radio)",
+          "text": "Walkers are turning toward the student crews. You have a clear lane to the relay. Send Sen's pattern!",
+          "duration": 4.0,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M14_DISABLED": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "Second Anchor disabled. The remaining signal is converging on South City. That is where the final core is forming.",
+          "duration": 4.6,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M17_APPROACH": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Mira (Radio)",
+          "text": "The Harvester is shielding the core. Student teams are drawing its attention. Get to the exposed relay, Ramesh!",
+          "duration": 4.8,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M17_SHIELD_BREAK": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "The shield is slipping. This is the last Anchor. Reach the exposed phase lock and collapse it while I hold the counter-frequency.",
+          "duration": 4.0,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M17_ANCHOR_DISABLED": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "All three Anchor signals are gone. The Veil is tearing open. Move the evacuees while the corridor lasts!",
+          "duration": 4.2,
+          "radio": true
+        }
+      ]
+    },
+    "DLG_M18_ESCAPE": {
+      "radio": true,
+      "lines": [
+        {
+          "speaker": "Professor Sen (Radio)",
+          "text": "All three Anchor signals are gone. The Veil opens briefly at Jadavpur 8B. Reach the terminal before the fracture closes the corridor.",
+          "duration": 5.0,
+          "radio": true
+        },
+        {
+          "speaker": "Mira (Radio)",
+          "text": "The student convoy is behind us. Nobody gets left on this road; we take everyone through together!",
+          "duration": 4.6,
           "radio": true
         }
       ]
@@ -67,8 +698,8 @@
       "lines": [
         {
           "speaker": "Control (Radio)",
-          "text": "Framework cutscene camera sweep active. Press Esc to skip.",
-          "duration": 4.0,
+          "text": "Cutscene camera active. Press Esc to skip.",
+          "duration": 3.0,
           "radio": false
         }
       ]

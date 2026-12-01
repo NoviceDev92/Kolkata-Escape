@@ -7,13 +7,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 if(MSVC)
     add_compile_options(/bigobj)
-elseif(MINGW OR CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+elseif(MINGW)
     add_compile_options(-Wa,-mbig-obj)
 endif()
 
 # Find Qt 6 (compatible with Qt 6.5 LTS up through Qt 6.12+)
-find_package(Qt6 REQUIRED COMPONENTS Widgets Quick Quick3D)
-find_package(Qt6 QUIET COMPONENTS Multimedia)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Quick Quick3D Multimedia)
 
 option(ENABLE_RACE_MODE "Enable local split-screen racing mode" ON)
 
@@ -92,6 +91,18 @@ qt_add_executable(KolkataEscape
     src/CollisionDebugGeometry.cpp
     src/VehicleController.h
     src/VehicleController.cpp
+    src/NavigationSystem.h
+    src/NavigationSystem.cpp
+    src/PlayerCharacter.h
+    src/PlayerCharacter.cpp
+    src/NpcSystem.h
+    src/NpcSystem.cpp
+    src/NpcTaskSystem.h
+    src/NpcTaskSystem.cpp
+    src/RoadObstacleSystem.h
+    src/RoadObstacleSystem.cpp
+    src/AudioManager.h
+    src/AudioManager.cpp
 )
 
 set_source_files_properties(qml/Scene.qml PROPERTIES
@@ -108,6 +119,15 @@ set_source_files_properties(qml/Minimap.qml PROPERTIES
 )
 set_source_files_properties(qml/MenuScreens.qml PROPERTIES
     QT_RESOURCE_ALIAS MenuScreens.qml
+)
+set_source_files_properties(qml/HumanoidModel.qml PROPERTIES
+    QT_RESOURCE_ALIAS HumanoidModel.qml
+)
+set_source_files_properties(qml/OnFootNpcOverlay.qml PROPERTIES
+    QT_RESOURCE_ALIAS OnFootNpcOverlay.qml
+)
+set_source_files_properties(qml/FinaleFightSequence.qml PROPERTIES
+    QT_RESOURCE_ALIAS FinaleFightSequence.qml
 )
 set_source_files_properties(qml/ground.frag PROPERTIES
     QT_RESOURCE_ALIAS ground.frag
@@ -127,6 +147,9 @@ set_source_files_properties(qml/vfx_soft_particle.frag PROPERTIES
 set_source_files_properties(qml/vfx_veil.frag PROPERTIES
     QT_RESOURCE_ALIAS vfx_veil.frag
 )
+set_source_files_properties(assets/story_final/finale_arena_backdrop.png PROPERTIES
+    QT_RESOURCE_ALIAS assets/story_final/finale_arena_backdrop.png
+)
 
 qt_add_qml_module(KolkataEscape
     URI KolkataEscape
@@ -137,7 +160,12 @@ qt_add_qml_module(KolkataEscape
         qml/CockpitVisualModel.qml
         qml/Minimap.qml
         qml/MenuScreens.qml
+        qml/HumanoidModel.qml
+        qml/OnFootNpcOverlay.qml
+        qml/AnchorSpire.qml
+        qml/FinaleFightSequence.qml
     RESOURCES
+        assets/story_final/finale_arena_backdrop.png
         qml/ground.frag
         qml/facade.frag
         qml/shopfront.frag
@@ -154,12 +182,31 @@ target_include_directories(KolkataEscape PRIVATE
 target_compile_definitions(KolkataEscape PRIVATE
     KOLKATA_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
     KOLKATA_CACHE_DIR="${CMAKE_SOURCE_DIR}/cache"
+    KOLKATA_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets"
 )
 
 target_link_libraries(KolkataEscape PRIVATE
     Qt6::Quick
     Qt6::Quick3D
     Qt6::Widgets
+    Qt6::Multimedia
+)
+
+set_target_properties(KolkataEscape PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+)
+
+# This is a Qt GUI game. Use the Windows GUI subsystem so a console window
+# does not cover the menu when the executable is launched outside Qt Creator.
+if(WIN32)
+    set_target_properties(KolkataEscape PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
+
+add_custom_command(TARGET KolkataEscape POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_SOURCE_DIR}/assets
+        $<TARGET_FILE_DIR:KolkataEscape>/assets
+    COMMENT "Deploying assets next to executable"
 )
 
 if(ENABLE_RACE_MODE)

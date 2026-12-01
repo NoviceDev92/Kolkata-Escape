@@ -65,6 +65,7 @@ public:
 signals:
     void stateChanged();
     void budgetUpdated();
+    void audioCueRequested(const QString &cueName, float volume = 1.0f);
 
 private:
     struct ActConfig {

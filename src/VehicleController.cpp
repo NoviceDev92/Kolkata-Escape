@@ -1,6 +1,8 @@
 #include "VehicleController.h"
+#include "AudioManager.h"
 #include "CampusBuilder.h"
 #include "CrashFXSystem.h"
+#include "RoadObstacleSystem.h"
 #include "StreetFurniture.h"
 #include "TrafficSystem.h"
 
@@ -318,17 +320,28 @@ void VehicleController::cycleDriveMode() {
     else if (m_driveMode == ModeSport) m_driveMode = ModeTurbo;
     else m_driveMode = ModeCity;
 
+    if (m_driveMode == ModeTurbo) {
+        emit audioEventRequested(QStringLiteral("nitro_burst"), 0.75f);
+    } else {
+        emit audioEventRequested(QStringLiteral("gear_shift"), 0.85f);
+    }
+
     emit drivetrainChanged();
 }
 
 void VehicleController::toggleManualTransmission() {
     m_manualMode = !m_manualMode;
+    emit audioEventRequested(QStringLiteral("menu_select"), 0.80f);
     emit drivetrainChanged();
 }
 
 void VehicleController::shiftGear(int direction) {
     if (!m_manualMode) return;
+    const int oldGear = m_gear;
     m_gear = std::clamp(m_gear + direction, -1, 6);
+    if (m_gear != oldGear) {
+        emit audioEventRequested(QStringLiteral("gear_shift"), 0.85f);
+    }
     emit drivetrainChanged();
 }
 
@@ -499,6 +512,10 @@ void VehicleController::update(float frameDt, bool lookBehind) {
     }
 
     m_physicsStepMs = static_cast<float>(m_perfTimer.nsecsElapsed()) / 1000000.0f;
+
+    if (AudioManager::instance()) {
+        AudioManager::instance()->updateVehicleAudio(dtClamped);
+    }
 
     emit poseChanged();
     emit drivetrainChanged();
@@ -898,6 +915,16 @@ void VehicleController::resolveStaticSegments(float dt) {
         if (std::hypot(m_x - seg.p1.x(), m_z - seg.p1.y()) < 25.0f ||
             std::hypot(m_x - seg.p2.x(), m_z - seg.p2.y()) < 25.0f) {
             testSegment(seg.p1, seg.p2, seg.name);
+        }
+    }
+
+    // Test active road obstacles (fallen trees, debris, abandoned vehicles, craters)
+    if (m_roadObstacles) {
+        std::vector<std::tuple<QPointF, QPointF, QString>> barriers;
+        if (m_roadObstacles->queryCollisionsNear(m_x, m_y, m_z, barriers)) {
+            for (const auto &b : barriers) {
+                testSegment(std::get<0>(b), std::get<1>(b), std::get<2>(b));
+            }
         }
     }
 
@@ -1373,6 +1400,9 @@ void VehicleController::applyImpactDamageAndFX(const CollisionEvent &ev, float n
         else if (ev.type == QLatin1String("LampPost")) audioEvt = QStringLiteral("crash_lamppost");
         else if (ev.type == QLatin1String("Traffic")) audioEvt = QStringLiteral("crash_traffic");
         emit audioEventRequested(audioEvt, intensity);
+        if (ev.type == QLatin1String("Traffic") || intensity >= 0.28f) {
+            emit audioEventRequested(QStringLiteral("car_horn"), std::clamp(intensity * 1.15f, 0.40f, 1.0f));
+        }
         if (prevHp > 0.0f && m_health <= 0.01f) {
             emit audioEventRequested(QStringLiteral("engine_stall"), 1.0f);
             emit vehicleDestroyed();
@@ -1417,6 +1447,9 @@ void VehicleController::resolveBreakableProps(float dt) {
         m_vz *= 0.96f;
         shake(0.12f);
         emit audioEventRequested(QStringLiteral("crash_prop"), clampF(spdMs / 20.0f, 0.2f, 0.8f));
+        if (spdMs > 7.5f) {
+            emit audioEventRequested(QStringLiteral("car_horn"), 0.50f);
+        }
     }
 }
 
@@ -1441,9 +1474,30 @@ void VehicleController::repairVehicle() {
     m_hitStopTimer = 0.0f;
     m_steerYankDeg = 0.0f;
     setCrackLevel(0.0f);
+    emit audioEventRequested(QStringLiteral("purchase_success"), 0.85f);
     emit crashStateChanged();
     emit drivetrainChanged();
     qInfo() << "[VehicleRepair] Sandbox repair complete: HP=100.0% | Zones=(F:0 R:0 L:0 R:0)";
+}
+
+float VehicleController::repairByPercent(float percentage) {
+    const float requested = clampF(percentage, 0.0f, 100.0f);
+    const float restored = std::min(requested, 100.0f - m_health);
+    if (restored <= 0.0f) return 0.0f;
+
+    m_health += restored;
+    // Keep visual and handling damage consistent with the health repair while
+    // retaining the consequences of a hard hit.
+    const float zoneRepair = restored * 0.25f;
+    for (float &zone : m_zoneDamage) {
+        zone = std::max(0.0f, zone - zoneRepair);
+    }
+    m_vignetteFlash = std::max(0.0f, m_vignetteFlash - restored * 0.01f);
+    emit audioEventRequested(QStringLiteral("purchase_success"), 0.55f);
+    emit crashStateChanged();
+    emit drivetrainChanged();
+    qInfo() << "[VehicleRepair] Field repair restored" << restored << "HP.";
+    return restored;
 }
 
 void VehicleController::teleportToPose(float x, float y, float z, float yawDeg) {
@@ -1778,6 +1832,7 @@ void VehicleController::setCameraMode(int mode) {
         m_headYaw = 0.0f;
         m_headPitch = 0.0f;
         m_mouseIdleTimer = 0.0f;
+        emit audioEventRequested(QStringLiteral("menu_move"), 0.65f);
         qInfo() << "[VehicleController::setCameraMode] Emitting cameraModeChanged & cameraChanged. New mode:" << static_cast<int>(m_cameraMode);
         emit cameraModeChanged();
         emit cameraChanged();
@@ -1825,17 +1880,26 @@ void VehicleController::applyBarrierDent() {
     m_impactShake = std::max(m_impactShake, 0.35f);
     m_vx *= 0.82f;
     m_vz *= 0.82f;
+    emit audioEventRequested(QStringLiteral("crash_scrape"), 0.65f);
     emit crashStateChanged();
     emit cockpitMotionChanged();
 }
 
 void VehicleController::applyTrainCrash() {
+    const float prevHp = m_health;
     m_health = std::max(0.0f, m_health - 45.0f * m_damageDifficultyScale);
     m_zoneDamage[0] = std::min(100.0f, m_zoneDamage[0] + 45.0f);
     m_impactShake = 1.0f;
     m_vignetteFlash = 1.0f;
     m_vx = -m_vx * 0.45f;
     m_vz = -m_vz * 0.45f;
+    emit audioEventRequested(QStringLiteral("crash_traffic"), 1.0f);
+    emit audioEventRequested(QStringLiteral("glass_shatter"), 0.95f);
+    emit audioEventRequested(QStringLiteral("car_horn"), 1.0f);
+    if (prevHp > 0.0f && m_health <= 0.01f) {
+        emit audioEventRequested(QStringLiteral("engine_stall"), 1.0f);
+        emit vehicleDestroyed();
+    }
     emit crashStateChanged();
     emit cockpitMotionChanged();
     qInfo() << "[TrainCrash] Heavy collision with EMU train! HP=" << m_health;
@@ -2736,5 +2800,30 @@ void VehicleController::runElevationFlyoverTest() {
     m_suppressCollisionLogs = false;
     resetToRoad();
     resetChaseCamera();
+}
+
+void VehicleController::setDoors(float rightDeg, float leftDeg) {
+    const float r = std::clamp(rightDeg, 0.0f, 75.0f);
+    const float l = std::clamp(leftDeg, 0.0f, 75.0f);
+    if (!qFuzzyCompare(1.0f + m_rightDoorDeg, 1.0f + r) || !qFuzzyCompare(1.0f + m_leftDoorDeg, 1.0f + l)) {
+        m_rightDoorDeg = r;
+        m_leftDoorDeg = l;
+        emit doorsChanged();
+    }
+}
+
+void VehicleController::setDriverSeated(bool seated) {
+    if (m_driverSeated != seated) {
+        m_driverSeated = seated;
+        emit doorsChanged();
+    }
+}
+
+void VehicleController::setPassengerCount(int count) {
+    const int c = std::clamp(count, 0, 4);
+    if (m_passengerCount != c) {
+        m_passengerCount = c;
+        emit doorsChanged();
+    }
 }
 

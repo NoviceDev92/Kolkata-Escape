@@ -1,0 +1,681 @@
+{
+  "deckId": "story_campaign",
+  "title": "THE STUDENT RELIEF NETWORK",
+  "decks": {
+    "m04_southern_relief": {
+      "title": "M04 — SOUTHERN CONVOY",
+      "slides": [
+        {
+          "id": "m04_southern_relief",
+          "image": "assets/story_campaign/m04_southern_relief.png",
+          "badge": "SHREE GURU SANGHA HOSPITAL",
+          "narration": "ACT 2 • THE STUDENTS ORGANIZE",
+          "speaker": "Mira (Radio)",
+          "bubbleLayout": "radio",
+          "caption": "The medical bus is losing power at the hospital turn. Keep the lane open and get the students through together.",
+          "duration": 8,
+          "startRect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "endRect": [
+            0.04,
+            0.02,
+            0.92,
+            0.92
+          ],
+          "easing": "easeInOut",
+          "transition": "crossfade",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m08_unanswered_signal": {
+      "title": "M08 | THE UNANSWERED SIGNAL",
+      "slides": [
+        {
+          "id": "m08_unanswered_signal_beat1",
+          "image": "assets/story_campaign/m08_unanswered_signal.png",
+          "badge": "PRAJUKTI BHAVAN ? SIGNAL LAB",
+          "narration": "WHAT WE LEARN",
+          "speaker": "Professor Sen",
+          "bubbleLayout": "radio",
+          "caption": "Sen compares the station recording with the school relay. Three synchronized Anchors are holding the Veil over Kolkata.",
+          "duration": 4.0,
+          "startRect": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "endRect": [
+            0.03,
+            0.02,
+            0.94,
+            0.94
+          ],
+          "easing": "easeInOut",
+          "transition": "crossfade",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        },
+        {
+          "id": "m08_unanswered_signal_beat2",
+          "image": "assets/story_campaign/m09_platform_echo.png",
+          "badge": "THE SECOND PULSE",
+          "narration": "YOUR NEXT MOVE",
+          "speaker": "Professor Sen",
+          "bubbleLayout": "radio",
+          "caption": "A second signal answers the Anchors. It is not fleet code. Sen cannot identify the sender yet; the students need one careful transmission to reach it.",
+          "duration": 4.0,
+          "startRect": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "endRect": [
+            0.06,
+            0.04,
+            0.88,
+            0.9
+          ],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m16_student_transmitter": {
+      "title": "M16 | THE SIGNAL BEYOND THE VEIL",
+      "slides": [
+        {
+          "id": "m16_student_transmitter_beat1",
+          "image": "assets/story_campaign/m16_student_transmitter.png",
+          "badge": "JU STUDENT TRANSMITTER TEAM",
+          "narration": "WHAT WE LEARN",
+          "speaker": "Professor Sen",
+          "bubbleLayout": "radio",
+          "caption": "Engineering, computing, and medical students build one transmitter from the lab equipment and the station recorder. Sen calibrates the pulse; the students hold its power steady.",
+          "duration": 4.0,
+          "startRect": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "endRect": [
+            0.03,
+            0.02,
+            0.94,
+            0.94
+          ],
+          "easing": "easeInOut",
+          "transition": "crossfade",
+          "effects": [
+            "vignette",
+            "grain"
+          ],
+          "soundCue": "radio_beep_quiet"
+        },
+        {
+          "id": "m16_student_transmitter_beat2",
+          "image": "assets/story_campaign/m11_first_anchor.png",
+          "badge": "ONE WINDOW ? TWO ANCHORS",
+          "narration": "YOUR NEXT MOVE",
+          "speaker": "Professor Sen",
+          "bubbleLayout": "radio",
+          "caption": "The counter-frequency will disable the first two Anchors remotely and open a temporary breach. The unknown signal may answer, but nobody knows who is listening.",
+          "duration": 4.0,
+          "startRect": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "endRect": [
+            0.06,
+            0.04,
+            0.88,
+            0.9
+          ],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": [
+            "vignette",
+            "grain"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m03_breaking_roads": {
+      "title": "M03 | JADAVPUR RELIEF RUN",
+      "slides": [
+        {
+          "id": "m03_breaking_roads_beat1",
+          "image": "assets/story_campaign/m04_southern_relief.png",
+          "badge": "KPC HOSPITAL ? SOUTHERN ROAD",
+          "narration": "WHAT WE LEARN",
+          "speaker": "Mira (Radio)",
+          "bubbleLayout": "radio",
+          "caption": "The station rescue is safe. Now Mira needs the medical bus at nearby KPC so the injured have a real destination. Keep the convoy together on the short southern road.",
+          "duration": 4.0,
+          "startRect": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "endRect": [
+            0.03,
+            0.02,
+            0.94,
+            0.94
+          ],
+          "easing": "easeInOut",
+          "transition": "crossfade",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        },
+        {
+          "id": "m03_breaking_roads_beat2",
+          "image": "assets/story_campaign/m06_school_signal.png",
+          "badge": "SOUTH CITY SCHOOL SHELTER",
+          "narration": "YOUR NEXT MOVE",
+          "speaker": "Mira (Radio)",
+          "bubbleLayout": "radio",
+          "caption": "The school radio has heard the same pulse as the railway recorder. Bring the student channel into the network; the shelter, hospital, and school will be able to warn one another.",
+          "duration": 4.0,
+          "startRect": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "endRect": [
+            0.06,
+            0.04,
+            0.88,
+            0.9
+          ],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m05_triage_line": {
+      "title": "M05 — TRIAGE LINE",
+      "slides": [
+        {
+          "id": "m05_triage_line",
+          "image": "assets/story_campaign/m05_triage_line.png",
+          "badge": "KPC MEDICAL COLLEGE",
+          "narration": "ACT 2 • THE STUDENTS ORGANIZE",
+          "speaker": "Mira (Radio)",
+          "bubbleLayout": "radio",
+          "caption": "Mira turns the recorder timing into a practical aid for the emergency ward. The students keep triage moving while the phase data reaches the doctors.",
+          "duration": 8.5,
+          "startRect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "endRect": [
+            0.04,
+            0.02,
+            0.92,
+            0.92
+          ],
+          "easing": "easeInOut",
+          "transition": "crossfade",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m06_school_signal": {
+      "title": "M06 — SCHOOL SIGNAL",
+      "slides": [
+        {
+          "id": "m06_school_signal",
+          "image": "assets/story_campaign/m06_school_signal.png",
+          "badge": "SOUTH CITY SCHOOL SHELTER",
+          "narration": "ACT 2 • THE STUDENTS ORGANIZE",
+          "speaker": "Mira",
+          "bubbleLayout": "radio",
+          "caption": "Families reach the school shelter as student volunteers bring the rooftop radio online. One local signal operator joins the growing relay network.",
+          "duration": 8.5,
+          "startRect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "endRect": [
+            0.04,
+            0.02,
+            0.92,
+            0.92
+          ],
+          "easing": "easeInOut",
+          "transition": "crossfade",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m07_skybridge": {
+      "title": "M07 — SKYBRIDGE",
+      "slides": [
+        {
+          "id": "m07_skybridge",
+          "image": "assets/story_campaign/m07_skybridge.png",
+          "badge": "DHAKURIA FLYOVER • NORTHERN RELAY",
+          "narration": "ACT 2 • THE STUDENTS ORGANIZE",
+          "speaker": "Ramesh (Radio)",
+          "bubbleLayout": "radio",
+          "caption": "The damaged flyover still offers a narrow route. Below it, the student crew reconnects the northern repeater before the drone net closes.",
+          "duration": 8.5,
+          "startRect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "endRect": [
+            0.04,
+            0.02,
+            0.92,
+            0.92
+          ],
+          "easing": "easeInOut",
+          "transition": "crossfade",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m09_platform_echo": {
+      "title": "M09 — PLATFORM ECHO",
+      "slides": [
+        {
+          "id": "m09_platform_echo",
+          "image": "assets/story_campaign/m09_platform_echo.png",
+          "badge": "JADAVPUR STATION • CONTROL DESK",
+          "narration": "ACT 3 • MAP THE VEIL",
+          "speaker": "Professor Sen",
+          "bubbleLayout": "radio",
+          "caption": "The recovered railway log reveals a second echo in the carrier. Sen asks the students to isolate it without broadcasting into the unknown channel.",
+          "duration": 9,
+          "startRect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "endRect": [
+            0.04,
+            0.02,
+            0.92,
+            0.92
+          ],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m10_eastern_breach": {
+      "title": "M10 — EASTERN BREACH",
+      "slides": [
+        {
+          "id": "m10_eastern_breach",
+          "image": "assets/story_campaign/m10_eastern_breach.png",
+          "badge": "PALLY MANGAL • STUDENT RELAY",
+          "narration": "ACT 3 • MAP THE VEIL",
+          "speaker": "Mira (Radio)",
+          "bubbleLayout": "radio",
+          "caption": "The eastern relay confirms that three distant pulses rise and fall together. The team can now map a safe route toward the first Anchor.",
+          "duration": 9,
+          "startRect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "endRect": [
+            0.04,
+            0.02,
+            0.92,
+            0.92
+          ],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m11_first_anchor": {
+      "title": "M11 — FIRST ANCHOR",
+      "slides": [
+        {
+          "id": "m11_first_anchor",
+          "image": "assets/story_campaign/m11_first_anchor.png",
+          "badge": "EASTERN URBAN RELAY",
+          "narration": "ACT 3 • MAP THE VEIL",
+          "speaker": "Sen (Radio)",
+          "bubbleLayout": "radio",
+          "caption": "Student radio teams transmit Sen’s measured counter-frequency. The first Anchor falters, and the Veil shifts its pressure toward the south-east.",
+          "duration": 9,
+          "startRect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "endRect": [
+            0.04,
+            0.02,
+            0.92,
+            0.92
+          ],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m12_bypass_run": {
+      "title": "M12 — BYPASS RUN",
+      "slides": [
+        {
+          "id": "m12_bypass_run",
+          "image": "assets/story_campaign/m12_bypass_run.png",
+          "badge": "SOUTH-EAST CORRIDOR",
+          "narration": "ACT 4 • THE VEIL SHIFTS",
+          "speaker": "Mira (Radio)",
+          "bubbleLayout": "radio",
+          "caption": "The first Anchor has gone quiet, but the Veil is pushing the safe corridor south-east. Mira leads the relief bus through the bypass as Ramesh keeps the route open.",
+          "duration": 9,
+          "startRect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "endRect": [
+            0.04,
+            0.02,
+            0.92,
+            0.92
+          ],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m13_southern_fracture": {
+      "title": "M13 — SOUTHERN FRACTURE",
+      "slides": [
+        {
+          "id": "m13_southern_fracture",
+          "image": "assets/story_campaign/m13_southern_fracture.png",
+          "badge": "BLOCK G PARK • FRACTURE SURVEY",
+          "narration": "ACT 4 • THE VEIL SHIFTS",
+          "speaker": "Mira",
+          "bubbleLayout": "radio",
+          "caption": "The southern student crew marks the stable edge of the fracture. Their measurements give Sen the safe approach the next relay team needs.",
+          "duration": 9,
+          "startRect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "endRect": [
+            0.04,
+            0.02,
+            0.92,
+            0.92
+          ],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m14_second_anchor": {
+      "title": "M14 — SECOND ANCHOR",
+      "slides": [
+        {
+          "id": "m14_second_anchor",
+          "image": "assets/story_campaign/m14_second_anchor.png",
+          "badge": "ACHARYA ROY ROAD • RELAY LINE",
+          "narration": "ACT 4 • THE VEIL SHIFTS",
+          "speaker": "Sen (Radio)",
+          "bubbleLayout": "radio",
+          "caption": "Student teams draw the walkers away from the exposed relay. Ramesh sends Sen’s counter-frequency, and the second Anchor begins to desynchronize.",
+          "duration": 9,
+          "startRect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "endRect": [
+            0.04,
+            0.02,
+            0.92,
+            0.92
+          ],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m15_westward_signal": {
+      "title": "M15 — WESTWARD SIGNAL",
+      "slides": [
+        {
+          "id": "m15_westward_signal",
+          "image": "assets/story_campaign/m15_westward_signal.png",
+          "badge": "BANSDRONI • RESISTANCE RELAY",
+          "narration": "ACT 5 • THE LAST ANCHOR",
+          "speaker": "Mira (Radio)",
+          "bubbleLayout": "radio",
+          "caption": "Families move away from the failing perimeter while student operators reconnect the westward radio chain. The route is ready for the final operation.",
+          "duration": 9.5,
+          "startRect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "endRect": [
+            0.04,
+            0.02,
+            0.92,
+            0.92
+          ],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": [
+            "vignette",
+            "grain"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m17_last_anchor": {
+      "title": "M17 | THE LAST ANCHOR",
+      "slides": [
+        {
+          "id": "m17_last_anchor_beat1",
+          "image": "assets/story_campaign/m17_last_anchor.png",
+          "badge": "SOUTH CITY ? HARVESTER ARENA",
+          "narration": "WHAT WE LEARN",
+          "speaker": "Ramesh",
+          "bubbleLayout": "radio",
+          "caption": "Two Anchors are down. The Harvester still protects the last one. The student team will draw its shield away while Sen holds the counter-frequency.",
+          "duration": 4.0,
+          "startRect": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "endRect": [
+            0.03,
+            0.02,
+            0.94,
+            0.94
+          ],
+          "easing": "easeInOut",
+          "transition": "crossfade",
+          "effects": [
+            "vignette",
+            "grain"
+          ],
+          "soundCue": "radio_beep_quiet"
+        },
+        {
+          "id": "m17_last_anchor_beat2",
+          "image": "assets/story_campaign/m14_second_anchor.png",
+          "badge": "GET OUT ? REACH THE EXPOSED RELAY",
+          "narration": "YOUR NEXT MOVE",
+          "speaker": "Ramesh",
+          "bubbleLayout": "radio",
+          "caption": "Drive to the arena, stop, and get out. Approach the exposed relay on foot, break the shield link, then collapse the final Anchor. That opens the route to 8B.",
+          "duration": 4.0,
+          "startRect": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "endRect": [
+            0.06,
+            0.04,
+            0.88,
+            0.9
+          ],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": [
+            "vignette",
+            "grain"
+          ],
+          "soundCue": "radio_beep_quiet"
+        }
+      ]
+    },
+    "m18_run": {
+      "title": "M18 | LAST ROAD OUT",
+      "slides": [
+        {
+          "id": "m18_run_beat1",
+          "image": "assets/story_final/m18_final_escape_v1.png",
+          "badge": "SOUTH CITY TO JADAVPUR 8B",
+          "narration": "WHAT WE LEARN",
+          "speaker": "Ramesh",
+          "bubbleLayout": "radio",
+          "caption": "The Veil opens at the nearby 8B terminal. Mira moves the survivors; Sen and the student teams keep the corridor alive. Take the short local route.",
+          "duration": 4.0,
+          "startRect": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "endRect": [
+            0.03,
+            0.02,
+            0.94,
+            0.94
+          ],
+          "easing": "easeInOut",
+          "transition": "crossfade",
+          "effects": [
+            "grain",
+            "vignette"
+          ],
+          "soundCue": "engine_idle_rev"
+        },
+        {
+          "id": "m18_run_beat2",
+          "image": "assets/story_final/finale_arena_backdrop.png",
+          "badge": "KAEL-VOR BLOCKS THE BREACH",
+          "narration": "YOUR NEXT MOVE",
+          "speaker": "Ramesh",
+          "bubbleLayout": "radio",
+          "caption": "Kael-Vor reaches the evacuation point first. The unknown signal answers at last. Keep the route clear while Vajra and Kael-Vor face each other.",
+          "duration": 4.0,
+          "startRect": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "endRect": [
+            0.06,
+            0.04,
+            0.88,
+            0.9
+          ],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": [
+            "grain",
+            "vignette"
+          ],
+          "soundCue": "engine_idle_rev"
+        }
+      ]
+    }
+  }
+}

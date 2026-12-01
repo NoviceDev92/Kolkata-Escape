@@ -559,21 +559,29 @@ Item {
                 Button {
                     width: parent.width; height: 42
                     text: "Resume Race (ESC)"
+                    onPressed: if (typeof audioManager !== "undefined") audioManager.playMenuSound("game_resume")
+                    onHoveredChanged: if (hovered && typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
                     onClicked: splitRoot.raceMgr.resumeRace()
                 }
                 Button {
                     width: parent.width; height: 42
                     text: "Restart from Start Grid"
+                    onPressed: if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_select")
+                    onHoveredChanged: if (hovered && typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
                     onClicked: splitRoot.raceMgr.rematch()
                 }
                 Button {
                     width: parent.width; height: 42
                     text: "Choose New Starting Point"
+                    onPressed: if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_select")
+                    onHoveredChanged: if (hovered && typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
                     onClicked: splitRoot.raceMgr.changeStartPoint()
                 }
                 Button {
                     width: parent.width; height: 42
                     text: "Exit to Main Menu"
+                    onPressed: if (typeof audioManager !== "undefined") audioManager.playMenuSound("menu_back")
+                    onHoveredChanged: if (hovered && typeof audioManager !== "undefined") audioManager.playMenuSound("menu_move")
                     onClicked: splitRoot.raceMgr.exitToMainMenu()
                 }
             }

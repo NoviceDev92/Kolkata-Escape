@@ -1,0 +1,68 @@
+{
+  "deckId": "m18_epilogue",
+  "title": "ACT 4 • LAST ROAD OUT",
+  "decks": {
+    "m18_epilogue": {
+      "title": "THE VEIL BREAKS • DAWN AT JADAVPUR",
+      "slides": [
+        {
+          "id": "m18_final_escape",
+          "image": "assets/story_final/m18_final_escape_v1.png",
+          "badge": "EASTERN METROPOLITAN BYPASS",
+          "narration": "DAWN • THE LAST ROAD OUT",
+          "speaker": "Professor Sen (Radio)",
+          "bubbleLayout": "radio",
+          "caption": "The storm is lifting. The corridor is open. Keep the convoy together; Kolkata will see the morning because no one left anyone behind.",
+          "duration": 7.5,
+          "startRect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "endRect": [
+            0.05,
+            0.02,
+            0.9,
+            0.9
+          ],
+          "easing": "easeInOut",
+          "transition": "dip_black",
+          "effects": [
+            "grain",
+            "vignette"
+          ],
+          "soundCue": "engine_idle_rev"
+        },
+        {
+          "id": "m18_dawn_epilogue",
+          "image": "assets/story_final/epilogue_dawn.png",
+          "badge": "JADAVPUR UNIVERSITY GATE 3",
+          "narration": "THE MORNING AFTER",
+          "speaker": "Narrator",
+          "bubbleLayout": "bottom",
+          "caption": "At dawn, students, neighbors, and rescued families return to the campus shelter. The city is wounded, but its people are together—and the road out is finally open.",
+          "duration": 9,
+          "startRect": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "endRect": [
+            0.04,
+            0.02,
+            0.92,
+            0.92
+          ],
+          "easing": "easeInOut",
+          "transition": "crossfade",
+          "effects": [
+            "vignette"
+          ],
+          "soundCue": "crowd_murmur_hit"
+        }
+      ]
+    }
+  }
+}

@@ -133,6 +133,7 @@ private:
         float totalDistM = 0.0f;
         float offRouteSec = 0.0f;
         float recomputeCooldownSec = 0.0f;
+        int lastCheckpointPassed = 0;
     };
 
     void loadGate3Landmark();

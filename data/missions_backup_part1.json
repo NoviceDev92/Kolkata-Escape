@@ -1,0 +1,89 @@
+{
+  "version": 2,
+  "notes": "Stage: Mission Sequence System. Every mission defines explicit steps[], marker roles, hints, dialogue cues, and optional camera reveal.",
+  "missions": [
+    {
+      "id": "DUMMY_M01",
+      "act": "ACT 0 • PROLOGUE",
+      "title": "First Escape: 8B Terminal",
+      "storyReason": "Commuters are stranded at Jadavpur 8B Bus Terminal as the rifts tear open.",
+      "description": "Reach Jadavpur 8B Terminal and evacuate the stranded group.",
+      "objectiveType": "pick_up",
+      "isMajor": true,
+      "target": "jadavpur_8b",
+      "radius": 18.0,
+      "timeLimitSec": 90.0,
+      "passengersDelta": 4,
+      "rewards": {
+        "passengers": 4,
+        "unlock": "Nitro (N)"
+      },
+      "upgradeUnlocked": "Nitro (N)",
+      "nextMission": "DUMMY_M02",
+      "nextTeaser": "Next: Deliver the rescued commuters to Jadavpur Railway Station.",
+      "linkedDialogue": "DLG_DUMMY_A",
+      "linkedEvents": ["EVT_DUMMY_START", "EVT_DUMMY_WARN"],
+      "speedProfile": "SPORT",
+      "steps": [
+        {
+          "id": "M01_S1",
+          "type": "go_to",
+          "text": "Drive to Jadavpur 8B Bus Terminal",
+          "hint": "Drive to the glowing area",
+          "markerRole": "Supply Bus Terminal",
+          "radius": 24.0,
+          "dialogueOnStart": "DLG_DUMMY_A",
+          "dialogueOnComplete": "DLG_STEP_M01_ARRIVE",
+          "cameraReveal": true
+        },
+        {
+          "id": "M01_S2",
+          "type": "pick_up",
+          "text": "Hold near the shelter bay to board commuters",
+          "hint": "Slow under 20 km/h inside the pickup ring",
+          "markerRole": "jadavpur_8b",
+          "radius": 18.0,
+          "dialogueOnStart": "",
+          "dialogueOnComplete": "DLG_DUMMY_B",
+          "cameraReveal": false
+        }
+      ]
+    },
+    {
+      "id": "DUMMY_M02",
+      "act": "ACT 1 • THE RIFT",
+      "title": "Station Relief Run",
+      "storyReason": "Move the rescued commuters east to Jadavpur Railway Station.",
+      "description": "Deliver passengers to Point B (Jadavpur Station) before the clock runs out.",
+      "objectiveType": "deliver",
+      "isMajor": true,
+      "target": "jadavpur_station",
+      "radius": 18.0,
+      "timeLimitSec": 120.0,
+      "passengersDelta": 0,
+      "rewards": {
+        "passengers": 4,
+        "unlock": "Armour"
+      },
+      "upgradeUnlocked": "Armour",
+      "nextMission": "",
+      "nextTeaser": "Act 1 Complete — Sector Secured.",
+      "linkedDialogue": "DLG_DUMMY_B",
+      "linkedEvents": ["EVT_DUMMY_B_ARRIVE"],
+      "speedProfile": "CITY",
+      "steps": [
+        {
+          "id": "M02_S1",
+          "type": "deliver",
+          "text": "Deliver commuters to Jadavpur Railway Station",
+          "hint": "Follow the GPS route east to the station zone",
+          "markerRole": "jadavpur_station",
+          "radius": 18.0,
+          "dialogueOnStart": "DLG_DUMMY_B",
+          "dialogueOnComplete": "DLG_STEP_M02_DONE",
+          "cameraReveal": true
+        }
+      ]
+    }
+  ]
+}
